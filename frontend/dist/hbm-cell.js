@@ -1,5 +1,30 @@
 // Compact cleanroom inspection cell. Repeated hardware shares instanced geometry.
 import * as T from './vendor/three.module.js';
+import { siliconTexture } from './hbm-scene.js';
+
+// Round the edges of a unit casting while keeping its broad faces planar.
+function castingGeometry() {
+  const geometry = new T.BoxGeometry(1, 1, 1, 8, 8, 8);
+  const { position, normal } = geometry.attributes;
+  const point = new T.Vector3(),
+    core = new T.Vector3(),
+    direction = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i);
+    // Concentrate the outer subdivision at the rim so the bevel stays narrow.
+    for (const axis of ['x', 'y', 'z']) {
+      if (Math.abs(point[axis]) === 0.375) point[axis] = Math.sign(point[axis]) * 0.46;
+    }
+    core.copy(point).clampScalar(-0.46, 0.46);
+    direction.subVectors(point, core);
+    if (!direction.lengthSq()) continue;
+    direction.normalize();
+    point.copy(core).addScaledVector(direction, 0.04);
+    position.setXYZ(i, point.x, point.y, point.z);
+    normal.setXYZ(i, direction.x, direction.y, direction.z);
+  }
+  return geometry;
+}
 
 export function mountCell(canvas) {
   let renderer;
@@ -15,12 +40,12 @@ export function mountCell(canvas) {
   }
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-7, 7, 5, -5, 0.1, 80);
-  scene.background = new T.Color(0xcdd8df);
+  scene.background = new T.Color(0xc6d1d5);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const ambient = new T.HemisphereLight(0xf7fcff, 0xb3bac2, 2.0);
-  const sun = new T.DirectionalLight(0xfff6e9, 2.55);
+  const ambient = new T.HemisphereLight(0xf7fcff, 0x91999f, 1.4);
+  const sun = new T.DirectionalLight(0xfff6e9, 2.05);
   sun.position.set(-3, 13, 7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -28,8 +53,12 @@ export function mountCell(canvas) {
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.025;
   scene.add(ambient, sun);
+  const fill = new T.DirectionalLight(0xc9e8ff, 0.95);
+  fill.position.set(4, 6, -4);
+  scene.add(fill);
   const boxGeo = new T.BoxGeometry(1, 1, 1),
-    cylGeo = new T.CylinderGeometry(0.5, 0.5, 1, 24);
+    castGeo = castingGeometry(),
+    cylGeo = new T.CylinderGeometry(0.5, 0.5, 1, 40);
   const cache = new Map(),
     batches = new Map(),
     unit = new T.Object3D(),
@@ -41,8 +70,17 @@ export function mountCell(canvas) {
     orange = 0xd59639;
   const v = (x, y, z) => new T.Vector3(x, y, z);
   function material(color) {
-    if (!cache.has(color))
-      cache.set(color, new T.MeshStandardMaterial({ color, roughness: 0.51, metalness: 0.19 }));
+    if (!cache.has(color)) {
+      const isMetal = color === metal || color === graphite;
+      cache.set(
+        color,
+        new T.MeshStandardMaterial({
+          color,
+          roughness: isMetal ? 0.31 : 0.48,
+          metalness: isMetal ? 0.76 : 0.13,
+        }),
+      );
+    }
     return cache.get(color);
   }
   function hardware(geometry, color, p, scale, rotation = null, parent = null) {
@@ -67,6 +105,8 @@ export function mountCell(canvas) {
   }
   const box = (x, y, z, w, h, d, color, parent) =>
     hardware(boxGeo, color, v(x, y, z), v(w, h, d), null, parent);
+  const cast = (x, y, z, w, h, d, color, parent) =>
+    hardware(castGeo, color, v(x, y, z), v(w, h, d), null, parent);
   const cylinder = (x, y, z, r, h, color, parent) =>
     hardware(cylGeo, color, v(x, y, z), v(2 * r, h, 2 * r), null, parent);
   function pipe(a, b, r, color) {
@@ -89,6 +129,32 @@ export function mountCell(canvas) {
     textures.push(map);
     return map;
   }
+  // Broad ceiling luminaires and a darker floor give the optics and steel distinct reflections.
+  const environment = texture(
+    (g, w, h) => {
+      const gradient = g.createLinearGradient(0, 0, 0, h);
+      for (const [stop, color] of [
+        [0, '#f9ffff'],
+        [0.4, '#9ba9b1'],
+        [0.52, '#687782'],
+        [0.62, '#35434c'],
+        [1, '#b6b9b6'],
+      ])
+        gradient.addColorStop(stop, color);
+      g.fillStyle = gradient;
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = '#ffffff';
+        g.fillRect((i * w) / 5 + 8, h * 0.22, w * 0.13, h * 0.06);
+        g.fillStyle = '#e9f5fb';
+        g.fillRect((i * w) / 5 + 8, h * 0.35, w * 0.09, h * 0.025);
+      }
+    },
+    512,
+    256,
+  );
+  environment.mapping = T.EquirectangularReflectionMapping;
+  scene.environment = environment;
   function plaque(text, x, y, z, width = 0.85) {
     const map = texture(
       (g, w, h) => {
@@ -158,6 +224,17 @@ export function mountCell(canvas) {
     box(x - 0.42, 2.44, -3.387, 0.044, 0.044, 0.014, 0x2bb29f);
     for (let j = 0; j < 8; j++) box(x, 0.48 + j * 0.055, -3.423, 0.89, 0.019, 0.029, 0x87969c);
   }
+  // Perforated return-air panels alternate with electrical service doors.
+  for (const index of [1, 4, 7]) {
+    const x = -4.8 + index * 1.35;
+    cast(x, 1.77, -3.422, 0.92, 0.97, 0.035, graphite);
+    for (let j = 0; j < 12; j++) box(x, 1.35 + j * 0.076, -3.391, 0.86, 0.037, 0.039, metal);
+    plaque('FFU  /  0' + index, x, 2.49, -3.386, 0.55);
+  }
+  for (const x of [-4.7, -0.9, 2.9]) {
+    cast(x, 3.52, -4.53, 3.15, 0.12, 0.12, graphite);
+    box(x, 3.52, -4.45, 3.06, 0.052, 0.02, 0xf2faff);
+  }
   for (let j = 0; j < 3; j++) {
     const y = 2.88 + j * 0.22;
     pipe(v(-6.35, y, 2.7), v(-6.35, y, -4.18), 0.065, metal);
@@ -176,29 +253,74 @@ export function mountCell(canvas) {
     pipe(v(-5.72, 2.88, z), v(-5.72, 2.55, z), 0.065, metal);
   }
   // Load port with a translucent-looking, slotted cassette and incoming carrier.
-  box(-3, 0.57, -0.3, 2.15, 1.1, 1.85, white);
+  cast(-3, 0.57, -0.3, 2.15, 1.1, 1.85, white);
   box(-3, 1.16, -0.3, 2.28, 0.12, 1.98, graphite);
   box(-3, 0.6, 0.64, 1.98, 0.85, 0.04, 0xbdc8ca);
   plaque('LOAD  /  01', -3, 0.83, 0.678, 1.32);
   box(-3, 1.78, -0.79, 1.62, 1.07, 0.15, ink);
   for (const x of [-3.8, -2.2]) box(x, 1.72, -0.43, 0.1, 1, 0.85, 0x738d9a);
   for (let j = 0; j < 6; j++) box(-3, 1.32 + j * 0.135, -0.45, 1.6, 0.035, 0.7, metal);
+  // Carrier magazine. The dark cassette mouth reveals each horizontal tray.
+  cast(-3, 2.28, -0.48, 1.76, 0.13, 0.93, graphite);
+  for (const x of [-3.78, -2.22]) cast(x, 1.78, 0.025, 0.1, 1.1, 0.12, graphite);
+  for (let j = 0; j < 6; j++) {
+    box(-3, 1.339 + j * 0.135, -0.095, 1.44, 0.016, 0.024, 0x8aa8ad);
+    box(-3.6, 1.339 + j * 0.135, -0.073, 0.12, 0.018, 0.011, orange);
+  }
+  for (const x of [-3.54, -2.46]) {
+    box(x, 1.24, 0.42, 0.1, 0.038, 0.75, metal);
+    cylinder(x, 1.277, 0.69, 0.045, 0.055, ink);
+  }
   // Metrology gantry and linear transfer bed.
-  box(1.13, 0.54, -0.22, 2.82, 1.07, 2.05, white);
+  cast(1.13, 0.54, -0.22, 2.82, 1.07, 2.05, white);
   box(1.13, 1.12, -0.22, 2.92, 0.16, 2.18, graphite);
-  plaque('METROLOGY  /  02', 1.13, 0.74, 0.825, 1.87);
+  plaque('METROLOGY  /  02', 0.5, 0.63, 0.852, 0.91);
   for (const x of [-0.04, 2.28]) {
     box(x, 2.12, -0.87, 0.24, 1.91, 0.33, white);
     box(x, 2.13, -0.68, 0.085, 1.68, 0.026, metal);
   }
-  box(1.12, 3.06, -0.84, 2.64, 0.32, 0.49, white);
+  cast(1.12, 3.06, -0.84, 2.64, 0.32, 0.49, white);
   box(1.12, 3.04, -0.575, 2.28, 0.075, 0.035, graphite);
-  box(1.1, 2.94, -0.37, 0.59, 0.35, 0.82, metal);
-  box(1.1, 2.73, 0.01, 0.47, 0.25, 0.49, ink);
-  cylinder(1.1, 2.52, 0.01, 0.14, 0.22, graphite);
-  cylinder(1.1, 2.395, 0.01, 0.11, 0.035, 0x40caba);
+  // The camera carriage rides on the cross rail. A stepped objective and ring light
+  // share its local origin with the sheet of light below the lens.
+  const head = new T.Group();
+  scene.add(head);
+  cast(0, 2.94, -0.37, 0.64, 0.37, 0.86, metal, head);
+  cast(0, 2.75, 0.01, 0.56, 0.31, 0.51, white, head);
+  cast(0, 2.75, 0.276, 0.43, 0.18, 0.035, ink, head);
+  for (const dx of [-0.15, -0.07, 0.01, 0.09])
+    box(dx, 2.75, 0.298, 0.028, 0.095, 0.012, metal, head);
+  cylinder(0, 2.55, 0.01, 0.207, 0.14, graphite, head);
+  cylinder(0, 2.475, 0.01, 0.19, 0.04, metal, head);
+  cylinder(0, 2.411, 0.01, 0.14, 0.105, ink, head);
+  cylinder(0, 2.35, 0.01, 0.122, 0.023, 0x78d7ce, head);
+  cylinder(0, 2.332, 0.01, 0.084, 0.018, 0x234a5b, head);
+  for (const y of [2.96, 3.14]) pipe(v(-0.08, y, -0.56), v(2.31, y, -0.56), 0.025, metal);
+  // Clear side shields leave the front transfer path open.
+  const shield = new T.MeshStandardMaterial({
+    color: 0xa7d8df,
+    metalness: 0.12,
+    roughness: 0.19,
+    transparent: true,
+    opacity: 0.18,
+    side: T.DoubleSide,
+    depthWrite: false,
+  });
+  for (const x of [-0.12, 2.38]) {
+    const pane = new T.Mesh(new T.BoxGeometry(0.034, 1.28, 0.96), shield);
+    pane.position.set(x, 2.24, -0.43);
+    scene.add(pane);
+    for (const z of [-0.92, 0.06]) box(x, 2.24, z, 0.068, 1.31, 0.06, metal);
+    for (const y of [1.595, 2.885]) box(x, y, -0.43, 0.07, 0.052, 1.03, graphite);
+  }
+  // Black ceramic chuck, clamping points and the carrier's locating deck.
+  cylinder(1.1, 1.221, 0.01, 0.54, 0.045, metal);
+  cylinder(1.1, 1.251, 0.01, 0.49, 0.042, ink);
+  cylinder(1.1, 1.278, 0.01, 0.405, 0.023, graphite);
+  for (const dx of [-0.39, 0.39])
+    for (const dz of [-0.3, 0.3]) cylinder(1.1 + dx, 1.246, 0.01 + dz, 0.035, 0.029, metal);
   for (const z of [-0.44, 0.48]) box(2.45, 1.23, z, 3.64, 0.1, 0.085, metal);
-  box(3.98, 0.55, 0.03, 1.35, 1.1, 1.42, white);
+  cast(3.98, 0.55, 0.03, 1.35, 1.1, 1.42, white);
   box(3.98, 1.14, 0.03, 1.46, 0.13, 1.5, graphite);
   plaque('OUT  /  03', 3.98, 0.78, 0.757, 1.09);
   // Feet, modular access doors, fasteners, and rail bearings.
@@ -213,6 +335,21 @@ export function mountCell(canvas) {
   }
   for (const x of [2.72, 3.45])
     for (const z of [-0.44, 0.48]) box(x, 1.17, z, 0.19, 0.19, 0.22, graphite);
+  // Slotted rail extrusion, grounded spans, and slotted output pallet.
+  for (const z of [-0.44, 0.48]) {
+    box(2.44, 1.16, z, 3.68, 0.12, 0.12, graphite);
+    box(2.44, 1.193, z + 0.064, 3.68, 0.014, 0.008, metal);
+  }
+  for (const x of [2.65, 3.03]) {
+    box(x, 1.12, 0.02, 0.1, 0.09, 1.04, metal);
+    for (const z of [-0.43, 0.47]) {
+      box(x, 0.57, z, 0.085, 1.09, 0.085, metal);
+      cast(x, 0.052, z, 0.19, 0.085, 0.18, ink);
+    }
+  }
+  cast(3.98, 1.235, 0.01, 0.89, 0.055, 0.78, metal);
+  for (const dx of [-0.27, -0.09, 0.09, 0.27]) box(3.98 + dx, 1.268, 0.01, 0.074, 0.018, 0.69, ink);
+  for (const dx of [-0.3, 0.3]) cylinder(3.98 + dx, 1.28, -0.32, 0.045, 0.06, graphite);
   // Instrument HMI and tower light.
   box(2.71, 1.66, -0.94, 0.08, 1.15, 0.09, metal);
   box(2.71, 2.02, -0.94, 0.73, 0.52, 0.1, ink);
@@ -220,7 +357,35 @@ export function mountCell(canvas) {
   for (let i = 0; i < 4; i++)
     box(2.65, 2.12 - i * 0.066, -0.868, 0.34 - i * 0.054, 0.015, 0.01, 0x94d5d4);
   cylinder(-0.18, 3.32, -0.84, 0.075, 0.3, graphite);
-  cylinder(-0.18, 3.52, -0.84, 0.082, 0.15, 0x35ba96);
+  const indicators = new T.Group();
+  scene.add(indicators);
+  const beacon = cylinder(-0.18, 3.52, -0.84, 0.082, 0.15, 0x35ba96, indicators);
+  cylinder(-0.18, 3.607, -0.84, 0.084, 0.026, ink);
+  // Machine feet and local floor occlusion anchor the tooling in the room.
+  const contactMap = texture(
+    (g, w, h) => {
+      const fade = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+      fade.addColorStop(0, '#11212b9c');
+      fade.addColorStop(0.62, '#11212b52');
+      fade.addColorStop(1, '#11212b00');
+      g.fillStyle = fade;
+      g.fillRect(0, 0, w, h);
+    },
+    128,
+    128,
+  );
+  const shadow = new T.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false });
+  for (const [x, z, w, d] of [
+    [-1, 1.32, 2.15, 1.9],
+    [-3, -0.29, 3.65, 3.15],
+    [1.13, -0.2, 4.4, 3.4],
+    [3.98, 0.03, 2.5, 2.35],
+  ]) {
+    const patch = new T.Mesh(new T.PlaneGeometry(w, d), shadow);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(x, 0.008, z);
+    scene.add(patch);
+  }
   // Horizontal SCARA arm. Both links meet at the inverse-kinematic elbow.
   const pivot = v(-1, 1.78, 1.32),
     arm = new T.Group();
@@ -229,11 +394,35 @@ export function mountCell(canvas) {
   cylinder(pivot.x, 0.75, pivot.z, 0.47, 0.42, white);
   cylinder(pivot.x, 1.22, pivot.z, 0.26, 0.68, metal);
   cylinder(pivot.x, 1.63, pivot.z, 0.34, 0.26, white);
-  const linkA = box(0, 0, 0, 0.26, 0.17, 1, white, arm),
-    linkB = box(0, 0, 0, 0.21, 0.13, 1, metal, arm);
-  const elbow = cylinder(0, 0, 0, 0.18, 0.25, graphite, arm),
-    wrist = cylinder(0, 0, 0, 0.115, 0.32, ink, arm);
-  const fork = box(0, 0, 0, 0.42, 0.045, 0.41, metal, arm);
+  for (const [y, r, h, col] of [
+    [0.17, 0.65, 0.055, ink],
+    [0.57, 0.63, 0.047, metal],
+    [0.98, 0.34, 0.07, graphite],
+    [1.51, 0.32, 0.05, graphite],
+  ])
+    cylinder(pivot.x, y, pivot.z, r, h, col);
+  function armLink(length, radius, color) {
+    const link = new T.Group();
+    cast(0, 0, 0, radius * 2, 0.17, length, color, link);
+    for (const z of [-length / 2, length / 2]) cylinder(0, 0, z, radius, 0.17, color, link);
+    cast(0, 0.092, 0, radius * 1.14, 0.025, length * 0.72, graphite, link);
+    arm.add(link);
+    return link;
+  }
+  const reach = 1.57,
+    linkA = armLink(reach, 0.166, white),
+    linkB = armLink(reach, 0.135, metal);
+  const elbow = new T.Group(),
+    wrist = new T.Group(),
+    fork = new T.Group();
+  arm.add(elbow, wrist, fork);
+  cylinder(0, 0.04, 0, 0.181, 0.26, graphite, elbow);
+  cylinder(0, 0.177, 0, 0.145, 0.028, white, elbow);
+  cylinder(0, 0.199, 0, 0.058, 0.019, metal, elbow);
+  cylinder(0, 0, 0, 0.113, 0.18, ink, wrist);
+  const quill = cylinder(0, 0, 0, 0.065, 1, metal, arm);
+  cast(0, 0, 0.29, 0.45, 0.033, 0.1, graphite, fork);
+  for (const dx of [-0.165, 0.165]) cast(dx, 0, 0.065, 0.064, 0.029, 0.49, metal, fork);
   const chip = new T.Group();
   scene.add(chip);
   box(0, 0, 0, 0.64, 0.08, 0.64, 0x355449, chip);
@@ -241,34 +430,66 @@ export function mountCell(canvas) {
     box(0, 0.07 + i * 0.064, 0, 0.52, 0.055, 0.52, 0x536590, chip);
     box(0, 0.085 + i * 0.064, 0.261, 0.49, 0.014, 0.006, 0xe0b46d, chip);
   }
-  const beamMat = new T.MeshBasicMaterial({
-    color: 0x34e5d9,
-    transparent: true,
-    opacity: 0.19,
-    side: T.DoubleSide,
-    depthWrite: false,
-  });
-  const beam = new T.Mesh(new T.ConeGeometry(0.42, 1, 4, 1, true), beamMat);
-  beam.rotation.y = Math.PI / 4;
-  scene.add(beam);
-  const slice = new T.Mesh(
-    new T.BoxGeometry(0.69, 0.018, 0.69),
+  // Share the die-face artwork with the exploded view.
+  const dieMap = new T.CanvasTexture(siliconTexture(false));
+  dieMap.colorSpace = T.SRGBColorSpace;
+  dieMap.anisotropy = 4;
+  textures.push(dieMap);
+  const face = new T.Mesh(
+    new T.PlaneGeometry(0.515, 0.515),
+    new T.MeshStandardMaterial({ map: dieMap, roughness: 0.3, metalness: 0.45 }),
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.29;
+  chip.add(face);
+  const fanGeometry = new T.BufferGeometry();
+  fanGeometry.setAttribute(
+    'position',
+    new T.Float32BufferAttribute([0, 2.32, 0.01, 0, 1.623, -0.275, 0, 1.623, 0.295], 3),
+  );
+  // Exposed copper pads along the substrate rim are visible in the package camera.
+  const pads = new T.InstancedMesh(boxGeo, material(0xd5a263), 48);
+  for (let i = 0; i < 12; i++) {
+    const along = -0.259 + i * 0.047;
+    [
+      [along, 0.291],
+      [along, -0.291],
+      [0.291, along],
+      [-0.291, along],
+    ].forEach(([x, z], edge) => {
+      unit.position.set(x, 0.043, z);
+      unit.scale.set(0.021, 0.007, 0.021);
+      unit.quaternion.identity();
+      unit.updateMatrix();
+      pads.setMatrixAt(i * 4 + edge, unit.matrix);
+    });
+  }
+  chip.add(pads);
+  const beam = new T.Mesh(
+    fanGeometry,
     new T.MeshBasicMaterial({
-      color: 0x69fff0,
+      color: 0x4df6dc,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.24,
+      side: T.DoubleSide,
       depthWrite: false,
     }),
   );
-  scene.add(slice);
+  head.add(beam);
+  const slice = new T.Mesh(
+    new T.BoxGeometry(0.013, 0.005, 0.56),
+    new T.MeshBasicMaterial({ color: 0x8affed }),
+  );
+  slice.position.set(0, 1.623, 0.01);
+  head.add(slice);
   for (const { geometry, color, matrices } of batches.values()) {
     const mesh = new T.InstancedMesh(geometry, material(color), matrices.length);
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   }
-  let theta = 0.52,
-    elevation = 0.58,
+  let theta = 0.42,
+    elevation = 0.49,
     zoom = 1,
     drag = null,
     phase = 1,
@@ -282,17 +503,20 @@ export function mountCell(canvas) {
     width = 0,
     height = 0;
   const tag = canvas.parentElement.querySelector('[data-cell-tag]');
+  const scope = canvas.parentElement.querySelector('[data-scope]');
+  const macroCamera = new T.OrthographicCamera(-0.74, 0.74, 0.43, -0.43, 0.05, 15);
   let measurement = '',
     released = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   function cameraView() {
     if (!width || !height) return;
-    const span = Math.max(7.6, (15.2 * height) / width) / zoom;
+    const span =
+      zoom > 1 ? Math.max(2.95, (4.2 * height) / width) : Math.max(6.65, (13.4 * height) / width);
     camera.left = (-span * width) / height / 2;
     camera.right = -camera.left;
     camera.top = span / 2;
     camera.bottom = -camera.top;
-    const target = v(0, 1.15, -0.35);
+    const target = zoom > 1 ? v(1.1, 1.87, 0) : v(0, 1.25, -0.4);
     camera.position
       .copy(target)
       .add(
@@ -307,50 +531,73 @@ export function mountCell(canvas) {
   }
   function aim(link, a, b) {
     link.position.copy(a).lerp(b, 0.5);
-    link.scale.z = a.distanceTo(b);
+
     link.quaternion.setFromUnitVectors(v(0, 0, 1), b.clone().sub(a).normalize());
   }
   function draw() {
-    const transfer = kind === 'read' ? Math.min(1, phase / 0.72) : phase;
-    const smooth = transfer * transfer * (3 - 2 * transfer);
+    const ease = (t) => {
+      t = Math.min(1, Math.max(0, t));
+      return t * t * (3 - 2 * t);
+    };
     const loading = first && kind === 'read';
+    const travel = ease((phase - 0.14) / 0.47),
+      retract = ease((phase - 0.72) / 0.22);
     const x = loading
-      ? -3 + 4.1 * smooth
+      ? -3 + 4.1 * travel
       : committed
-        ? 1.1 + 2.88 * (kind === 'commit' ? smooth : 1)
+        ? 1.1 + 2.88 * (kind === 'commit' ? ease(phase) : 1)
         : 1.1;
-    const z = loading ? 0.53 * (1 - smooth) + 0.01 * smooth : 0.01;
-    const lift = loading ? Math.sin(Math.PI * transfer) * 0.27 : 0;
+    const z = loading ? 0.53 - 0.52 * travel + 0.31 * Math.sin(Math.PI * travel) : 0.01;
+    const lift = loading ? 0.26 * (ease(phase / 0.14) - ease((phase - 0.61) / 0.11)) : 0;
     chip.position.set(x, 1.33 + lift, z);
-    // After placing the carrier, retract before the metrology head scans.
-    const retract = loading ? Math.max(0, Math.min(1, (phase - 0.72) / 0.28)) : 1;
-    const wristX = loading ? x * (1 - retract) - 1.2 * retract : -1.2;
-    const wristZ = loading ? z * (1 - retract) + 0.62 * retract : 0.62;
+    // Wrist is behind the substrate; only the thin fork tines enter below it.
+    const wristX = loading ? x * (1 - retract) - 1.38 * retract : -1.38;
+    const wristZ = loading ? (z + 0.29) * (1 - retract) + 1.88 * retract : 1.88;
     const dx = wristX - pivot.x,
       dz = wristZ - pivot.z,
       dist = Math.hypot(dx, dz);
-    const angle = Math.atan2(dz, dx) + Math.acos(Math.min(1, dist / (2 * 1.48)));
-    const mid = v(pivot.x + 1.48 * Math.cos(angle), pivot.y, pivot.z + 1.48 * Math.sin(angle));
-    const tip = v(wristX, pivot.y - 0.1, wristZ);
+    const angle = Math.atan2(dz, dx) + Math.acos(Math.min(1, dist / (2 * reach)));
+    const mid = v(pivot.x + reach * Math.cos(angle), pivot.y, pivot.z + reach * Math.sin(angle));
+    const tip = v(wristX, pivot.y - 0.13, wristZ);
     aim(linkA, pivot, mid);
-    aim(linkB, mid.clone().add(v(0, -0.1, 0)), tip);
+    aim(linkB, mid.clone().add(v(0, -0.13, 0)), tip);
     elbow.position.copy(mid);
     wrist.position.copy(tip);
-    fork.position.copy(tip).y -= 0.18;
-    beam.visible = slice.visible =
-      !committed && (kind === 'revision' || (kind === 'read' && (!loading || phase > 0.82)));
-    const scanY = 1.42 + 0.2 * (1 - phase);
-    beam.scale.y = 2.39 - scanY;
-    beam.position.set(1.1, (2.39 + scanY) / 2, 0.01);
-    slice.position.set(1.1, scanY, 0.01);
-    slice.material.color.setHex(warning ? 0xff9a59 : 0x69fff0);
+    fork.position.set(wristX, 1.272 + lift, wristZ - 0.29);
+    quill.position.set(wristX, (tip.y + fork.position.y) / 2, wristZ);
+    quill.scale.y = tip.y - fork.position.y;
+    const scanning =
+      !committed && (kind === 'revision' || (kind === 'read' && (!loading || phase > 0.92)));
+    beam.visible = slice.visible = scanning;
+    const sweep = loading ? ease((phase - 0.92) / 0.08) : ease(phase);
+    head.position.x = 1.1 + (scanning ? 0.245 * Math.sin((sweep * 2 - 1) * Math.PI) : 0);
     camera.updateMatrixWorld();
     const loc = v(x, 1.75 + lift, z).project(camera);
     tag.style.left = Math.max(8, Math.min(width - 148, ((loc.x + 1) * width) / 2 + 12)) + 'px';
     tag.style.top = Math.max(43, Math.min(height - 52, ((1 - loc.y) * height) / 2 - 35)) + 'px';
     tag.textContent = released ? '출하 반영' : measurement;
     tag.dataset.warn = String(warning);
+    renderer.setViewport(0, 0, width, height);
     renderer.render(scene, camera);
+    // A second camera uses the very same chip transform, including during pickup.
+    scope.hidden = width < 550 || zoom > 1 || canvas.parentElement.dataset.mode !== 'cell';
+    if (!scope.hidden) {
+      const w = scope.clientWidth,
+        h = scope.clientHeight;
+      const left = scope.offsetLeft + scope.clientLeft,
+        bottom = height - scope.offsetTop - scope.clientTop - h;
+      macroCamera.left = (-0.44 * w) / h;
+      macroCamera.right = -macroCamera.left;
+      macroCamera.position.copy(chip.position).add(v(1.2, 0.92, 1.65));
+      macroCamera.lookAt(x, chip.position.y + 0.17, z);
+      macroCamera.updateProjectionMatrix();
+      renderer.setScissor(left, bottom, w, h);
+      renderer.setViewport(left, bottom, w, h);
+      renderer.setScissorTest(true);
+      renderer.render(scene, macroCamera);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+    }
   }
   function frame(t) {
     phase = Math.min(1, (t - started) / 2400);
@@ -400,19 +647,20 @@ export function mountCell(canvas) {
   const zoomButton = canvas.parentElement.querySelector('[data-cell-zoom]');
   zoomButton.onclick = () => {
     zoom = zoom === 1 ? 1.45 : 1;
+    zoomButton.textContent = zoom > 1 ? '전경으로' : '장비 확대';
     zoomButton.setAttribute('aria-pressed', String(zoom > 1));
     cameraView();
     draw();
   };
   return {
-    update(event, sheet, isFirst, playing) {
+    update(event, sheet, isFirst, playing, sample = 'D3') {
       cancelAnimationFrame(runFrame);
       kind = event.kind;
       first = isFirst;
       warning = !!sheet?.reasons?.length;
+      beacon.material = material(warning ? orange : 0x35ba96);
       committed = kind === 'commit' || event.release_state === 'RELEASED';
       released = committed;
-      const sample = warning ? sheet.reasons[0].split(' ')[0] : 'D3';
       const row = sheet?.rows?.[sample];
       measurement = sheet ? sample + ' · ' + (row ? row.offset_um + ' µm' : '미도착') : '원장 대기';
       active = playing && !reduced.matches;

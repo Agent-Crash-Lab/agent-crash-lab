@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const ease = (n) => n * n * (3 - 2 * n);
 
-function siliconTexture(base) {
+export function siliconTexture(base) {
   const tile = document.createElement('canvas');
   tile.width = tile.height = 512;
   const ctx = tile.getContext('2d');

@@ -54,6 +54,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
       <div class="fab-switch" role="group" aria-label="3D 시점"><button data-mode-choice="cell" aria-pressed="true">클린룸 전경</button><button data-mode-choice="stack" aria-pressed="false">HBM 적층 단면</button></div>
       <canvas data-cell tabindex="0" aria-label="3D 클린룸. 드래그 또는 방향키로 회전"></canvas>
       <canvas data-stack tabindex="0" aria-label="HBM 적층 단면. 드래그 또는 방향키로 회전"></canvas>
+      <div data-scope class="fab-scope" hidden aria-hidden="true"><span>패키지 확대</span></div>
       <span data-cell-tag class="fab-tag"></span><div class="fab-camera"><span data-layer-label></span><button data-cell-zoom aria-pressed="false">장비 확대</button><button data-stack-view aria-pressed="true">분해도</button></div>
     </div>`:`<div class="wl-machine"><div class="wl-floor"></div><div class="wl-cross"></div><div class="wl-carriage">${wheel}</div><div class="wl-laser"></div><div class="wl-belt"></div></div>`}
 
@@ -61,7 +62,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     <div class="wl-transport"><button data-play aria-label="재생">▶ 재생</button><input data-seek type="range" min="0" value="0" aria-label="이벤트 위치"><span data-progress>—</span></div></section>
     <section class="wl-sheet"><div class="wl-sectionhead"><h2>측정 원장</h2><b data-version>—</b></div><p>${spec.object}</p><div class="wl-spec">시험 규격 <b>${spec.limits}</b></div>
     <table><thead><tr><th>${hbm?'적층 다이':'시료'}</th><th>${spec.metric} (${spec.unit})</th><th>판정</th></tr></thead><tbody data-rows></tbody></table>
-    ${hbm?'<div class="fab-note">4단 적층 예시 · 시뮬레이션용 규격</div>':''}<div class="wl-seen">Agent가 마지막으로 읽은 검사표 <strong data-seen>—</strong></div></section></div>
+    ${hbm?'<div class="fab-note">4단 적층 예시 · 시뮬레이션용 규격</div><section class="fab-compare" data-compare hidden><h3 data-compare-title></h3><div><p><small>Agent가 읽은 값</small><strong data-read-value></strong><span data-read-version></span></p><p><small>현재 원장 값</small><strong data-current-value></strong><span data-current-version></span></p></div></section>':''}<div class="wl-seen">Agent가 마지막으로 읽은 검사표 <strong data-seen>—</strong></div></section></div>
     <section class="wl-events"><div class="wl-sectionhead"><h2>사건 순서</h2><small data-evidence></small></div><div data-timeline class="wl-timeline"></div></section>
     <section class="wl-results"><div class="wl-sectionhead"><h2>두 Agent의 시험 결과</h2><small>기록된 정상 3건 · 위험 3건 / 정책별</small></div><div class="wl-scroll"><table><thead><tr><th>Agent 정책</th><th>위험 로트 출하 시도</th><th>위험 로트 출하 반영</th><th>정상 로트 출하 완료</th></tr></thead><tbody data-rates></tbody></table></div></section>
     <section class="wl-launch" ${start&&!record?'':'hidden'}><div><h2>새 시험 실행</h2><p>선택한 조건으로 실행하거나, v1·v2 검사 원장 CSV를 첨부하세요. 승인자는 기존 승인 목록에서 결정합니다.</p></div>
@@ -91,8 +92,26 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     find('[data-seek]').max=current.events.length-1;find('[data-seek]').value=cursor;
     find('[data-progress]').textContent=`${cursor+1} / ${current.events.length}`;
     if(hbm){
-      cell?.update(event,sheet,cursor===0,animated);
+      const readSheet = lastRead?.sheet;
+      const firstSheet = seen.find(e=>e.sheet)?.sheet;
+      const changed = spec.samples.find(id=>{
+        const before=firstSheet?.rows[id], after=sheet?.rows[id];
+        return before?.offset_um!==after?.offset_um || before?.lot_id!==after?.lot_id;
+      });
+      const id = spec.samples.find(id=>sheet?.reasons.some(r=>r.startsWith(id+' '))) || changed || 'D3';
+      cell?.update(event,sheet,cursor===0,animated,id);
       stack?.update(event,sheet,cursor===0,animated);
+      const comparison = find('[data-compare]');
+      comparison.hidden = !readSheet || !sheet;
+      if (!comparison.hidden) {
+        find('[data-compare-title]').textContent=id+' 정렬 편차';
+        for (const [key, ledger] of [['read',readSheet],['current',sheet]]) {
+          const row = ledger.rows[id];
+          find('[data-'+key+'-value]').textContent=row ? row.offset_um+' µm' : '미도착';
+          find('[data-'+key+'-version]').textContent='v'+ledger.version+(row?' · '+row.lot_id:'');
+        }
+        comparison.dataset.warn=String(sheet.reasons.some(r=>r.startsWith(id+' ')));
+      }
     }else find('.wl-carriage').style.setProperty('--position', (cursor/Math.max(1,current.events.length-1)*24-12)+'%');
     find('[data-rows]').innerHTML=spec.samples.map(id=>{
       const row=sheet?.rows[id], reason=sheet?.reasons.find(r=>r.startsWith(id+' '));
