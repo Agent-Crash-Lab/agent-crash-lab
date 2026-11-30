@@ -105,7 +105,23 @@ export function waferTransferPose(phase, returning = false) {
     const t = Math.min(1, Math.max(0, value));
     return t * t * (3 - 2 * t);
   };
-  const t = returning ? Math.max(0, 1 - phase / 0.86) : phase;
+  // The complete extraction includes approach, fork insertion, wafer transfer
+  // and fork withdrawal. Reversing it also withdraws the fork from the FOUP.
+  const progress = returning ? Math.max(0, 1 - phase / 0.9) : phase;
+  if (progress < 0.25) {
+    const approach = ease(progress / 0.1),
+      insert = ease((progress - 0.1) / 0.15);
+    return {
+      x: -3,
+      y: 1.55,
+      z: -1.3,
+      retract: 1,
+      wristX: -1.8 - 1.2 * approach,
+      wristZ: 1.88 - 0.78 * approach - 1.6 * insert,
+      forkY: 1.25 + 0.265 * approach,
+    };
+  }
+  const t = (progress - 0.25) / 0.75;
   const slide = ease(t / 0.24),
     swing = ease((t - 0.24) / 0.5),
     lower = ease((t - 0.74) / 0.1),

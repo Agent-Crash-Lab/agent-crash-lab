@@ -464,7 +464,7 @@ export function mountCell(canvas) {
   cylinder(0, 2.332, 0.01, 0.084, 0.018, 0x234a5b, head);
   for (const y of [2.96, 3.14])
     pipe(v(-0.08, y, -0.56), v(2.31, y, -0.56), 0.025, metal);
-  // Clear side shields leave the front transfer path open.
+  // Right guard only: the left side is the robot entry aperture.
   const shield = new T.MeshStandardMaterial({
     color: 0xa7d8df,
     metalness: 0.12,
@@ -474,7 +474,7 @@ export function mountCell(canvas) {
     side: T.DoubleSide,
     depthWrite: false,
   });
-  for (const x of [-0.12, 2.38]) {
+  for (const x of [2.38]) {
     const pane = new T.Mesh(new T.BoxGeometry(0.034, 1.28, 0.96), shield);
     pane.position.set(x, 2.24, -0.43);
     scene.add(pane);
@@ -938,7 +938,7 @@ export function mountCell(canvas) {
       gripY = 4.46 - 1.87 * down + 1.87 * up;
       doorOpen = ease((phase - 0.73) / 0.27);
     }
-    if (kind === "return") doorOpen = 1 - ease((phase - 0.86) / 0.14);
+    if (kind === "return") doorOpen = 1 - ease((phase - 0.9) / 0.1);
     if (kind === "collect") {
       ohtX = 3.8 - 6.8 * ease(phase / 0.3);
       gripY =
@@ -965,7 +965,7 @@ export function mountCell(canvas) {
     door.position.set(
       0,
       -1.14 * ease((doorOpen - 0.25) / 0.75),
-      0.18 * ease(doorOpen / 0.25),
+      0.28 * ease(doorOpen / 0.25),
     );
     let x = 1.1,
       z = 0.01,

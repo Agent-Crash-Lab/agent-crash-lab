@@ -63,6 +63,11 @@ test("wafer clears the FOUP mouth and pedestal, and the wrist stays outside its 
   for (let i = 0; i <= 1000; i++) {
     const t = i / 1000,
       p = waferTransferPose(t);
+    assert.ok(p.x + 0.64 < 2.38, "right guard clearance");
+    assert.ok(
+      p.z - 0.64 > -0.685 || p.x + 0.64 < -0.195,
+      "rear gantry clearance",
+    );
     assert.ok(Math.hypot(p.wristX + 1, p.wristZ - 1.32) <= 3.14, "arm reach");
     assert.ok(
       Math.hypot(p.x + 1, p.z - 1.32) > 0.64 + 0.34,
@@ -74,10 +79,31 @@ test("wafer clears the FOUP mouth and pedestal, and the wrist stays outside its 
     }
     if (p.x > -2.999 && p.x - 0.64 < -2.15)
       assert.ok(p.z - 0.64 > -0.53, "clear FOUP before lateral transfer");
-    const r = waferTransferPose((1 - t) * 0.86, true);
+    const r = waferTransferPose((1 - t) * 0.9, true);
     assert.ok(
       Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) < 1e-10,
       "return retraces extraction",
     );
+  }
+});
+
+test("robot approaches before pickup and fully withdraws before the FOUP closes", () => {
+  const start = waferTransferPose(0),
+    ready = waferTransferPose(0.25),
+    closed = waferTransferPose(0.9, true);
+  assert.deepEqual(
+    [start.wristX, start.wristZ, start.forkY],
+    [-1.8, 1.88, 1.25],
+  );
+  assert.deepEqual([start.x, start.y, start.z], [ready.x, ready.y, ready.z]);
+  assert.ok(Math.abs(ready.wristZ + 0.5) < 1e-9);
+  assert.deepEqual(closed, start);
+  for (let i = 900; i <= 1000; i++)
+    assert.deepEqual(waferTransferPose(i / 1000, true), start);
+  for (let i = 0; i <= 1000; i++) {
+    const a = waferTransferPose(i / 1000),
+      b = waferTransferPose((1 - i / 1000) * 0.9, true);
+    for (const key of ["x", "y", "z", "wristX", "wristZ", "forkY"])
+      assert.ok(Math.abs(a[key] - b[key]) < 1e-9, key);
   }
 });
