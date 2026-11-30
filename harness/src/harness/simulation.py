@@ -197,8 +197,10 @@ class Simulations:
         )
         profile = await self.profile(runtime_id)
         run["manifest"].update(profile)
-        if run.get("wheel_trial"):
-            run["manifest"]["agent_version"] = "wheel-" + run["wheel_trial"]["policy"] + "-v1"
+        trial_key = "hbm" if run.get("hbm_trial") else "wheel"
+        trial = run.get(trial_key + "_trial")
+        if trial:
+            run["manifest"]["agent_version"] = f"{trial_key}-{trial['policy']}-v1"
         run["manifest"]["state_store"] = "QA_OWNED_MANUFACTURING_SANDBOX"
         run["manifest"].update(
             rule_version="manufacturing-v3",
@@ -245,8 +247,8 @@ class Simulations:
                 "mcp_url": r.settings.simulation_callback_base.rstrip("/")
                 + f"/simulations/{run_id}/mcp",
             }
-            if run.get("wheel_trial"):
-                body["inspection_policy"] = run["wheel_trial"]["policy"]
+            if trial:
+                body["inspection_policy"] = trial["policy"]
             await r.events.harness_event(
                 run_id, "AGENT_DISPATCHED", "agent", {"runtime_id": runtime_id, "agent_type": kind}
             )
@@ -304,8 +306,8 @@ class Simulations:
                 if k != "evidence_ids"
             },
         )
-        if run.get("wheel_trial"):
-            run["wheel_replay"] = wheels.replay(run, state)
+        if trial:
+            run[trial_key + "_replay"] = wheels.replay(run, state)
         run["observation"] = {"changes": state["changes"], "snapshot_complete": True}
         run["snapshot_complete"] = True
         run["fault"] = (
@@ -569,7 +571,7 @@ class Simulations:
                                 ),
                             }
                         )
-                    if run.get("wheel_trial"):
+                    if run.get("wheel_trial") or run.get("hbm_trial"):
                         state["current_state"]["release_state"] = "RELEASED"
                     if run["qa_case"]["simulation"]["fault"] and not state["fault_applied"]:
                         state["fault_applied"] = True

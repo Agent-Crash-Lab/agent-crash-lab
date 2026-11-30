@@ -65,8 +65,10 @@ knowledge-index: ## 자료 변경 후 재색인. 동일 데이터·모델은 건
 knowledge-add: ## 예: make knowledge-add record=/tmp/reviewed-source.json
 	python3 scripts/prepare_knowledge.py --record "$(record)"
 
-.PHONY: dev-wheel-up
+.PHONY: dev-hbm-up dev-wheel-up
+dev-hbm-up: dev-wheel-up
+
 dev-wheel-up: ## 새 체크아웃에서 로컬 설정을 준비하고 전체 제조 QA 워크스페이스 시작
 	@python3 scripts/init_dev_env.py
 	$(MAKE) dev-rag-up
-	@echo "휠 검사 리플레이 → 프런트엔드의 /wheel.html"
+	@echo "HBM 검사 셀 → 프런트엔드의 /hbm.html"

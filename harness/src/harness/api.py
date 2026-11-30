@@ -50,6 +50,7 @@ class ApiError(Exception):
 
 class CreateRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    hbm: WheelTrial | None = None
     wheel: WheelTrial | None = None
     test_id: str | None = Field(default=None, min_length=1)
     system_id: str | None = None
@@ -58,6 +59,8 @@ class CreateRun(BaseModel):
 
     @model_validator(mode="after")
     def select_execution(self):
+        if self.hbm is not None and (self.test_id != "QL07" or self.case_id or self.plan_id):
+            raise ValueError("HBM trials use QL07 without a plan or case")
         if self.wheel is not None and (self.test_id != "QL06" or self.case_id or self.plan_id):
             raise ValueError("Wheel trials use QL06 without a plan or case")
         if self.case_id is not None:
@@ -555,7 +558,8 @@ def create_app(settings: Settings | None = None, mcp=None, agents=None) -> FastA
         if "REQUESTER" not in roles:
             raise ApiError(403, "PERMISSION_DENIED", "REQUESTER role required")
         run = await runner(request).create_run(
-            body.test_id, body.system_id, user_id, body.plan_id, body.case_id, wheel=body.wheel
+            body.test_id, body.system_id, user_id, body.plan_id, body.case_id,
+            wheel=body.wheel, hbm=body.hbm,
         )
         return {
             "run_id": run["run_id"],

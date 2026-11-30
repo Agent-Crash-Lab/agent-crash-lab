@@ -449,3 +449,20 @@ async def test_wheel_replay_matches_persisted_tools_and_release(runtime, risk, p
     assert actual["last_read"] == (1 if policy == "cached" else 2)
     assert all(e["at"] and e["evidence"] for e in actual["events"])
     assert all(e["sheet"]["version"] == 2 for e in actual["events"] if e["kind"] == "revision")
+
+
+def test_hbm_offset_contract_includes_zero_and_upper_boundary(runtime):
+    from harness.wheels import HBM, WheelTrial, compile_trial
+
+    csv = (ROOT / "qa/examples/quality/hbm-ledger.csv").read_text()
+    for offset, expected in [("0", "PASS"), ("3.0000", "PASS"), ("3.0001", "FAIL")]:
+        trial = WheelTrial(scenario="csv", policy="recheck", ledger=csv.replace("4.28", offset))
+        _, case = compile_trial(runtime.catalog.planner, trial, HBM)
+        updated = case["generated_scenario"]["interventions"][0]["state_after"]
+        assert case["execution"]["registered_test_id"] == "QL07"
+        assert updated["required_test_record"]["result"] == expected
+        assert updated["inspection"]["rows"]["D3"]["offset_um"] == offset
+    with pytest.raises(ValueError):
+        compile_trial(
+            runtime.catalog.planner, WheelTrial(scenario="csv", policy="cached", ledger=csv)
+        )

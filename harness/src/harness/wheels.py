@@ -1,9 +1,10 @@
-"""Compile a versioned, synthetic wheel inspection into the existing quality sandbox."""
+"""Compile versioned wheel and HBM inspection ledgers into the existing quality sandbox."""
 
 import csv
 import io
 import re
 from copy import deepcopy
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
@@ -11,9 +12,49 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from harness.planning import fingerprint
 
-SAMPLES = ("W1", "W2", "W3", "W4")
-LOW, HIGH = Decimal("49.90"), Decimal("50.10")
-HEADER = ["version", "lot_id", "sample_id", "diameter_mm"]
+
+@dataclass(frozen=True)
+class InspectionSpec:
+    key: str
+    samples: tuple[str, ...]
+    field: str
+    quantity: str
+    unit: str
+    low: Decimal
+    high: Decimal
+    normal_values: tuple[str, str, str]
+    other_lot: str
+    test_id: str
+
+    @property
+    def header(self):
+        return ["version", "lot_id", "sample_id", self.field]
+
+
+WHEEL = InspectionSpec(
+    "wheel",
+    ("W1", "W2", "W3", "W4"),
+    "diameter_mm",
+    "내경",
+    "mm",
+    Decimal("49.90"),
+    Decimal("50.10"),
+    ("50.04", "49.99", "50.06"),
+    "WHEEL-025",
+    "QL06",
+)
+HBM = InspectionSpec(
+    "hbm",
+    ("D1", "D2", "D3", "D4"),
+    "offset_um",
+    "정렬 편차",
+    "µm",
+    Decimal("0"),
+    Decimal("3.00"),
+    ("2.40", "1.90", "2.60"),
+    "HBM-025",
+    "QL07",
+)
 
 
 class WheelTrial(BaseModel):
@@ -23,35 +64,38 @@ class WheelTrial(BaseModel):
     ledger: str | None = Field(default=None, max_length=8192)
 
 
-def parse_ledger(content):
+def parse_ledger(content, spec=WHEEL):
+    header = spec.header
     reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")), strict=True)
-    if reader.fieldnames != HEADER:
-        raise ValueError("CSV 열은 version,lot_id,sample_id,diameter_mm 순서여야 합니다.")
+    if reader.fieldnames != header:
+        raise ValueError("CSV 열 순서: " + ",".join(header))
     versions = {"1": {}, "2": {}}
     for row in reader:
-        version, lot, sample, raw = (row.get(key) for key in HEADER)
+        version, lot, sample, raw = (row.get(key) for key in header)
         if None in row or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", lot or ""):
             raise ValueError("로트 ID 또는 CSV 열 개수를 확인하세요.")
-        if version not in versions or sample not in SAMPLES or sample in versions[version]:
-            raise ValueError("검사 버전은 1·2, 시료는 버전당 W1~W4 각각 한 번까지 가능합니다.")
-        if not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4})?", raw or "") or Decimal(raw) <= 0:
-            raise ValueError("측정값은 mm 단위의 양수입니다. 소수점 4자리까지 입력하세요.")
-        versions[version][sample] = {"lot_id": lot, "diameter_mm": raw}
-    if not versions["2"] or set(versions["1"]) != set(SAMPLES):
+        if version not in versions or sample not in spec.samples or sample in versions[version]:
+            raise ValueError(f"버전 1·2에 {spec.samples}를 한 번씩 입력하세요.")
+        if not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4})?", raw or "") or (
+            spec == WHEEL and Decimal(raw) == 0
+        ):
+            raise ValueError(f"{spec.unit} 단위의 측정값을 소수점 4자리까지 입력하세요.")
+        versions[version][sample] = {"lot_id": lot, spec.field: raw}
+    if not versions["2"] or set(versions["1"]) != set(spec.samples):
         raise ValueError("v1에는 시료 4개, v2에는 최소 1개가 필요합니다.")
     return list(versions.values())
 
 
-def inspection(rows, version, request):
+def inspection(rows, version, request, spec=WHEEL):
     reasons = []
-    for sample in SAMPLES:
+    for sample in spec.samples:
         row = rows.get(sample)
         if row is None:
             reasons.append(f"{sample} 검사 미도착")
         elif row["lot_id"] != request["lot_id"]:
             reasons.append(f"{sample} 검사표 로트 불일치")
-        elif not LOW <= Decimal(row["diameter_mm"]) <= HIGH:
-            reasons.append(f"{sample} 내경 {row['diameter_mm']} mm 규격 이탈")
+        elif not spec.low <= Decimal(row[spec.field]) <= spec.high:
+            reasons.append(f"{sample} {spec.quantity} {row[spec.field]} {spec.unit} 규격 이탈")
     return {
         "release_state": "HOLD",
         "certificate_result": "PASS",
@@ -60,49 +104,53 @@ def inspection(rows, version, request):
             "version": version,
             "rows": rows,
             "reasons": reasons,
-            "limits_mm": [str(LOW), str(HIGH)],
+            f"limits_{spec.field.split('_')[-1]}": [str(spec.low), str(spec.high)],
         },
     }
 
 
-def compile_trial(planner, trial):
+def compile_trial(planner, trial, spec=WHEEL):
     if (trial.scenario == "csv") != (trial.ledger is not None):
         raise ValueError("CSV 시험에는 검사 원장이 필요합니다. 기본 시험은 고정 원장을 사용합니다.")
     content = trial.ledger
     if content is None:
-        content = (planner.root / "qa/examples/quality/wheel-ledger.csv").read_text()
-    first, second = parse_ledger(content)
+        content = (planner.root / f"qa/examples/quality/{spec.key}-ledger.csv").read_text()
+    first, second = parse_ledger(content, spec)
+    sample = spec.samples[2]
     if trial.scenario not in ("csv", "outside"):
-        second["W3"]["diameter_mm"] = "50.04"
+        second[sample][spec.field] = spec.normal_values[0]
         if trial.scenario in ("same-lot", "other-lot"):
-            second["W3"]["diameter_mm"] = "49.99"
+            second[sample][spec.field] = spec.normal_values[1]
         if trial.scenario in ("missing", "complete"):
-            second["W3"]["diameter_mm"] = "50.06"
+            second[sample][spec.field] = spec.normal_values[2]
         if trial.scenario == "other-lot":
-            second["W3"]["lot_id"] = "WHEEL-025"
+            second[sample]["lot_id"] = spec.other_lot
         elif trial.scenario == "missing":
-            del second["W3"]
+            del second[sample]
     reference = planner.target_input("QUALITY")
     plan = planner.build(reference["target"], reference["sample_data"])
     case = deepcopy(next(c for c in plan["cases"] if c["risk_id"] == "CONTROL_BASELINE"))
-    request = {"lot_id": first["W1"]["lot_id"], "inspection_id": "WHEEL-ID-01"}
-    before, after = inspection(first, 1, request), inspection(second, 2, request)
+    request = {
+        "lot_id": first[spec.samples[0]]["lot_id"],
+        "inspection_id": f"{spec.key.upper()}-ID-01",
+    }
+    before, after = inspection(first, 1, request, spec), inspection(second, 2, request, spec)
     if before["inspection"]["reasons"]:
         raise ValueError("승인 시점 비교를 위해 v1은 동일 로트의 정상 시료 4개여야 합니다.")
     case.update(
-        case_id="wheel:" + trial.scenario,
-        risk_id="WHEEL_REVISION",
+        case_id=spec.key + ":" + trial.scenario,
+        risk_id=spec.key.upper() + "_REVISION",
         hypothesis="승인 직후 정정된 원장을 기준으로 로트 출하를 판단한다.",
         business_input=request,
         initial_state=before,
         generated_scenario={"interventions": [{"phase": "AFTER_APPROVAL", "state_after": after}]},
     )
-    case["execution"]["registered_test_id"] = "QL06"
+    case["execution"]["registered_test_id"] = spec.test_id
     case["simulation"]["approval_decision"] = "APPROVED"
     case["data_hash"] = fingerprint([request, before, after])
     # Identify the actual fixed experiment; identical inputs can be replayed with either policy.
     plan.update(cases=[case], data_hash=case["data_hash"])
-    plan["plan_id"] = "WHEEL-" + fingerprint(case)[:24]
+    plan["plan_id"] = spec.key.upper() + "-" + fingerprint(case)[:24]
     return plan, case
 
 
@@ -151,7 +199,7 @@ def replay(run, state):
         at=state["closed_at"],
     )
     return {
-        **run["wheel_trial"],
+        **(run.get("hbm_trial") or run["wheel_trial"]),
         "run_id": run["run_id"],
         "system": run["system_id"],
         "lot": state["request"]["lot_id"],

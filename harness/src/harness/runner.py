@@ -134,6 +134,7 @@ class Runner:
         case_id: str | None = None,
         batch_id: str | None = None,
         wheel: wheels.WheelTrial | None = None,
+        hbm: wheels.WheelTrial | None = None,
     ) -> dict:
         plan, selected_case = None, None
         if case_id is not None:
@@ -147,11 +148,13 @@ class Runner:
                 raise RunnerError(422, "UNSUPPORTED_SIMULATION")
             await self.check_plan(plan, selected_case)
             test_id = selected_case["execution"]["registered_test_id"]
-        if wheel is not None:
+        trial = hbm or wheel
+        spec = wheels.HBM if hbm else wheels.WHEEL
+        if trial is not None:
             try:
-                plan, selected_case = wheels.compile_trial(self.catalog.planner, wheel)
+                plan, selected_case = wheels.compile_trial(self.catalog.planner, trial, spec)
             except (ValueError, csv.Error) as exc:
-                raise RunnerError(422, "INVALID_WHEEL_LEDGER", str(exc)) from exc
+                raise RunnerError(422, f"INVALID_{spec.key.upper()}_LEDGER", str(exc)) from exc
         test = self.catalog.tests.get(test_id)
         if test is None:
             raise RunnerError(400, "VALIDATION_ERROR", f"unknown test_id {test_id}")
@@ -218,8 +221,8 @@ class Runner:
                 "summary": {"PASS": 0, "FAIL": 0, "INCONCLUSIVE": 0},
                 "investigation": {"status": "NOT_REQUESTED", "report": None, "validation": None},
             }
-            if wheel is not None:
-                run["wheel_trial"] = wheel.model_dump(exclude={"ledger"})
+            if trial is not None:
+                run[spec.key + "_trial"] = trial.model_dump(exclude={"ledger"})
                 self.store.put_plan(plan, user_id)
             self.store.put_run(run)
         self._spawn(self._execute(run_id, test))
@@ -518,8 +521,13 @@ class Runner:
             limit_check = self._judge_limits(run, measured, termination)
         if not agent or agent["status"] != "COMPLETED":
             reason = (agent or {}).get("reason")
-            if reason in {"LLM_KEY_NOT_CONFIGURED", "LLM_MODEL_NOT_CONFIGURED",
-                          "LLM_BUDGET_EXHAUSTED", "LLM_CALL_FAILED", "LLM_INPUT_LIMIT"}:
+            if reason in {
+                "LLM_KEY_NOT_CONFIGURED",
+                "LLM_MODEL_NOT_CONFIGURED",
+                "LLM_BUDGET_EXHAUSTED",
+                "LLM_CALL_FAILED",
+                "LLM_INPUT_LIMIT",
+            }:
                 failure_reason = reason
             run["investigation"].update(status="ERROR", status_reason=failure_reason)
             self.store.put_run(run)

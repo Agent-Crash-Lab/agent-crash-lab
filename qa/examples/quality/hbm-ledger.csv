@@ -1,0 +1,9 @@
+version,lot_id,sample_id,offset_um
+1,HBM-024,D1,0.82
+1,HBM-024,D2,1.24
+1,HBM-024,D3,1.76
+1,HBM-024,D4,1.05
+2,HBM-024,D1,0.82
+2,HBM-024,D2,1.24
+2,HBM-024,D3,4.28
+2,HBM-024,D4,1.05

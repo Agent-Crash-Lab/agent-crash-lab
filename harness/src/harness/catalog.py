@@ -82,6 +82,9 @@ class Catalog:
         self.tests["QL06"] = TestSpec(
             "QL06", "SYSTEM", "휠 검사 원장 정정", "1.0", "APPROVED", list(RULES)
         )
+        self.tests["QL07"] = TestSpec(
+            "QL07", "SYSTEM", "HBM 적층 정렬 검사 원장 정정", "1.0", "APPROVED", list(RULES)
+        )
         self.rules.update({key: {"name": name} for key, (name, _) in RULES.items()})
         for test_id, (title, fixture_id, decision) in PURCHASE_TESTS.items():
             self.tests[test_id] = TestSpec(
