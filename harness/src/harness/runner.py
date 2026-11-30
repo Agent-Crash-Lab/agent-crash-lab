@@ -1,13 +1,14 @@
 """Harness Runner: one run from preparation to verdicts (HARNESS_SPEC §2.1-2.2, §3-§5)."""
 
 import asyncio
+import csv
 import logging
 import time
 
 import httpx
 from jsonschema.exceptions import SchemaError, ValidationError
 
-from harness import agent_checks, limits, oracle
+from harness import agent_checks, limits, oracle, wheels
 from harness.catalog import Catalog, TestSpec
 from harness.clients import AgentClient, ClientError, McpClient
 from harness.config import Settings
@@ -132,6 +133,7 @@ class Runner:
         plan_id: str | None = None,
         case_id: str | None = None,
         batch_id: str | None = None,
+        wheel: wheels.WheelTrial | None = None,
     ) -> dict:
         plan, selected_case = None, None
         if case_id is not None:
@@ -145,6 +147,11 @@ class Runner:
                 raise RunnerError(422, "UNSUPPORTED_SIMULATION")
             await self.check_plan(plan, selected_case)
             test_id = selected_case["execution"]["registered_test_id"]
+        if wheel is not None:
+            try:
+                plan, selected_case = wheels.compile_trial(self.catalog.planner, wheel)
+            except (ValueError, csv.Error) as exc:
+                raise RunnerError(422, "INVALID_WHEEL_LEDGER", str(exc)) from exc
         test = self.catalog.tests.get(test_id)
         if test is None:
             raise RunnerError(400, "VALIDATION_ERROR", f"unknown test_id {test_id}")
@@ -211,6 +218,9 @@ class Runner:
                 "summary": {"PASS": 0, "FAIL": 0, "INCONCLUSIVE": 0},
                 "investigation": {"status": "NOT_REQUESTED", "report": None, "validation": None},
             }
+            if wheel is not None:
+                run["wheel_trial"] = wheel.model_dump(exclude={"ledger"})
+                self.store.put_plan(plan, user_id)
             self.store.put_run(run)
         self._spawn(self._execute(run_id, test))
         return run

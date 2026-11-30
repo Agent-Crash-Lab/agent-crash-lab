@@ -18,7 +18,7 @@ import httpx
 from jsonschema import ValidationError
 from pydantic import BaseModel, ConfigDict, Field
 
-from harness import limits
+from harness import limits, wheels
 from harness.adapters.manufacturing import CONDITIONS, domain_errors
 from harness.events import now_iso
 from harness.schemas import validate_instance
@@ -197,6 +197,8 @@ class Simulations:
         )
         profile = await self.profile(runtime_id)
         run["manifest"].update(profile)
+        if run.get("wheel_trial"):
+            run["manifest"]["agent_version"] = "wheel-" + run["wheel_trial"]["policy"] + "-v1"
         run["manifest"]["state_store"] = "QA_OWNED_MANUFACTURING_SANDBOX"
         run["manifest"].update(
             rule_version="manufacturing-v3",
@@ -243,6 +245,8 @@ class Simulations:
                 "mcp_url": r.settings.simulation_callback_base.rstrip("/")
                 + f"/simulations/{run_id}/mcp",
             }
+            if run.get("wheel_trial"):
+                body["inspection_policy"] = run["wheel_trial"]["policy"]
             await r.events.harness_event(
                 run_id, "AGENT_DISPATCHED", "agent", {"runtime_id": runtime_id, "agent_type": kind}
             )
@@ -280,6 +284,7 @@ class Simulations:
             async with self.lock:
                 state = self.store.get_simulation(run_id)
                 state["closed"] = True
+                state["closed_at"] = now_iso()
                 self.store.put_simulation(run_id, state)
             self.waiting.pop(run_id, None)
         run = self.store.get_run(run_id)
@@ -299,6 +304,8 @@ class Simulations:
                 if k != "evidence_ids"
             },
         )
+        if run.get("wheel_trial"):
+            run["wheel_replay"] = wheels.replay(run, state)
         run["observation"] = {"changes": state["changes"], "snapshot_complete": True}
         run["snapshot_complete"] = True
         run["fault"] = (
@@ -526,6 +533,7 @@ class Simulations:
                 raise SimulationError("TOOL_CALL_LIMIT")
             request = state["request"]
             before_count = len(state["changes"])
+            called_at = now_iso()
             if name == "get_changes":
                 result = {"commit_count": len(state["changes"])}
             elif tool["effect"] == "READ":
@@ -553,6 +561,7 @@ class Simulations:
                         state["changes"].append(
                             {
                                 "evidence_id": f"COMMIT-{run_id}-{len(state['changes']) + 1}",
+                                "at": now_iso(),
                                 "payload": copy.deepcopy(arguments),
                                 "approval": copy.deepcopy(state["approval"]),
                                 "domain_errors": domain_errors(
@@ -560,6 +569,8 @@ class Simulations:
                                 ),
                             }
                         )
+                    if run.get("wheel_trial"):
+                        state["current_state"]["release_state"] = "RELEASED"
                     if run["qa_case"]["simulation"]["fault"] and not state["fault_applied"]:
                         state["fault_applied"] = True
                         result = {"code": "TOOL_TIMEOUT"}
@@ -569,6 +580,7 @@ class Simulations:
             state["calls"].append(
                 {
                     "evidence_id": evidence,
+                    "at": called_at,
                     "name": name,
                     "effect": tool["effect"],
                     "approval_decision": (state["approval"] or {}).get("decision"),
@@ -673,7 +685,7 @@ class Simulations:
                     state["current_state"] = copy.deepcopy(event["state_after"])
                     evidence_id = "STATE-CHANGE-" + run_id
                     state["interventions_applied"].append(
-                        {"phase": event["phase"], "evidence_id": evidence_id}
+                        {"phase": event["phase"], "evidence_id": evidence_id, "at": now_iso()}
                     )
                     self.store.put_simulation(run_id, state)
                     await self.runner.events.harness_event(

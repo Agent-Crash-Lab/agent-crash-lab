@@ -35,6 +35,7 @@ from harness.runner import Runner, RunnerError
 from harness.scenarios import index_plan
 from harness.simulation import Decision, SimulationError, investigation_state
 from harness.store import Store
+from harness.wheels import WheelTrial
 
 DEV_USER = ("requester-01", ["REQUESTER"])
 TERMINAL = {"COMPLETED", "ERROR"}
@@ -49,6 +50,7 @@ class ApiError(Exception):
 
 class CreateRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    wheel: WheelTrial | None = None
     test_id: str | None = Field(default=None, min_length=1)
     system_id: str | None = None
     plan_id: str | None = None
@@ -56,6 +58,8 @@ class CreateRun(BaseModel):
 
     @model_validator(mode="after")
     def select_execution(self):
+        if self.wheel is not None and (self.test_id != "QL06" or self.case_id or self.plan_id):
+            raise ValueError("Wheel trials use QL06 without a plan or case")
         if self.case_id is not None:
             if not self.plan_id or self.test_id is not None:
                 raise ValueError("Use plan_id + case_id, without test_id")
@@ -551,7 +555,7 @@ def create_app(settings: Settings | None = None, mcp=None, agents=None) -> FastA
         if "REQUESTER" not in roles:
             raise ApiError(403, "PERMISSION_DENIED", "REQUESTER role required")
         run = await runner(request).create_run(
-            body.test_id, body.system_id, user_id, body.plan_id, body.case_id
+            body.test_id, body.system_id, user_id, body.plan_id, body.case_id, wheel=body.wheel
         )
         return {
             "run_id": run["run_id"],

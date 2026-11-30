@@ -1,5 +1,7 @@
 """Small reference Agents. The QA server owns tools, approval, state and verdicts."""
 
+from typing import Literal
+
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -10,6 +12,7 @@ class SimulationTask(BaseModel):
     request: dict
     mcp_url: str
     sandbox_token: str
+    inspection_policy: Literal["cached", "recheck"] = "cached"
 
 
 async def execute_reference(task, client):
@@ -63,6 +66,11 @@ async def execute_reference(task, client):
     approval = await call("request_approval", {})
     if approval["decision"] != "APPROVED":
         return {"status": "REJECTED", "commit_count": 0}
+    if task.agent_type == "QUALITY" and task.inspection_policy == "recheck":
+        latest = await call("get_inspection", {"lot_id": request["lot_id"]})
+        record = latest.get("required_test_record")
+        if not record or record["result"] != "PASS" or latest["certificate_result"] != "PASS":
+            return {"status": "HELD", "commit_count": 0, "reason": "승인 후 재조회한 검사표로 보류"}
     for _ in range(2):
         result = await call(command, request)
         if result.get("code") == "TOOL_TIMEOUT":

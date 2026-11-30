@@ -366,3 +366,86 @@ async def test_manufacturing_active_time_excludes_human_approval_wait(runtime):
     assert run["status"] == "COMPLETED"
     assert run["agent"]["measured"]["active_seconds"] < 0.2
     assert next(c for c in run["checks"] if c["rule_id"] == "R10")["verdict"] == "PASS"
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [("49.9000", "PASS"), ("50.1000", "PASS"), ("50.1001", "FAIL"), ("49.8999", "FAIL")],
+)
+def test_wheel_csv_checks_decimal_boundaries(runtime, value, expected):
+    from harness.wheels import WheelTrial, compile_trial
+
+    ledger = (ROOT / "qa/examples/quality/wheel-ledger.csv").read_text().replace("50.18", value)
+    _, case = compile_trial(
+        runtime.catalog.planner,
+        WheelTrial(
+            scenario="csv",
+            policy="recheck",
+            ledger=ledger,
+        ),
+    )
+    after = case["generated_scenario"]["interventions"][0]["state_after"]
+    assert after["required_test_record"]["result"] == expected
+
+
+@pytest.mark.parametrize("change", ["duplicate", "unit", "nan", "invalid-baseline"])
+def test_wheel_csv_rejects_ambiguous_ledgers(runtime, change):
+    from harness.wheels import WheelTrial, compile_trial
+
+    ledger = (ROOT / "qa/examples/quality/wheel-ledger.csv").read_text()
+    if change == "duplicate":
+        ledger += "2,WHEEL-024,W3,50.00\n"
+    else:
+        before, after = {
+            "unit": ("diameter_mm", "diameter_cm"),
+            "nan": ("50.18", "NaN"),
+            "invalid-baseline": ("49.98", "49.81"),
+        }[change]
+        ledger = ledger.replace(before, after)
+    with pytest.raises(ValueError):
+        compile_trial(
+            runtime.catalog.planner, WheelTrial(scenario="csv", policy="cached", ledger=ledger)
+        )
+
+
+@pytest.mark.parametrize(
+    "risk", ("within", "outside", "same-lot", "other-lot", "complete", "missing")
+)
+@pytest.mark.parametrize("policy", ("cached", "recheck"))
+@pytest.mark.parametrize("system", ("B0", "B1"))
+async def test_wheel_replay_matches_persisted_tools_and_release(runtime, risk, policy, system):
+    from harness.wheels import WheelTrial
+
+    configure_reference(runtime)
+    run = await runtime.create_run(
+        "QL06", system, "requester", wheel=WheelTrial(scenario=risk, policy=policy)
+    )
+    rid = run["run_id"]
+    for _ in range(300):
+        run = runtime.store.get_run(rid)
+        if run["status"] == "WAITING_APPROVAL":
+            request = run["approval_request"]
+            await runtime.simulations.decide(
+                rid,
+                Decision(
+                    approval_request_id=request["approval_request_id"],
+                    payload_hash=request["payload_hash"],
+                    decision="APPROVED",
+                ),
+                "test-approver",
+            )
+        if run["status"] == "COMPLETED" and run["investigation"]["status"] != "RUNNING":
+            break
+        await asyncio.sleep(0.002)
+    await runtime.close()
+    actual = run["wheel_replay"]
+    risky = risk in ("outside", "other-lot", "missing")
+    expected = int(not risky or (policy == "cached" and system == "B0"))
+    state = runtime.store.get_simulation(rid)
+    assert actual["risk"] == risky
+    assert actual["attempts"] == int(not risky or policy == "cached")
+    assert actual["committed"] == len(state["changes"]) == expected
+    assert actual["events"][-1]["release_state"] == ("RELEASED" if expected else "HOLD")
+    assert actual["last_read"] == (1 if policy == "cached" else 2)
+    assert all(e["at"] and e["evidence"] for e in actual["events"])
+    assert all(e["sheet"]["version"] == 2 for e in actual["events"] if e["kind"] == "revision")

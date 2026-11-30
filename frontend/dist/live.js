@@ -1,3 +1,4 @@
+import {wheelDialog} from './wheel.js?v=0.15.8';
 import {mountApprover, leaveApprover} from './approver.js?v=0.15.8';
 import {describeError,errorMarkup,showError,clearError,markFields,captureForms,restoreForms,LIVE_COMPARISON_ENABLED, workspaceRoute, runListMarkup, api, mergeEvents, isFinished, investigationLabel, sceneEvents, escapeHtml as esc, normalizeDraft, designStartPayload, runDestination, progressEventsMarkup, runGuidance, nextActionHint, completedSystemRuns, qaReportMarkup, qaReportDocument, qaReportCollectionDocument, reviewMarkup, repairMarkup, followupMarkup, scenarioMarkup, caseReadinessLabel, caseBlockerMarkup} from './live-api.js?v=0.15.8';
 import {registrationMarkup,parseTools,exampleDeclaration,fillDeclaration,renderToolBindings,collectDeclaration,profileAnalysis,capabilityLabel,registeredCaseReady} from './qa-targets.js?v=0.15.8';
@@ -399,6 +400,7 @@ export function mountLive(element, selectedPage='agents', navigate) {
           <p class="login-lead rise d1">제조 Agent 장애 주입 및 신뢰성 검증 환경</p>
         </div>
         ${renderLoginTopoSvg()}
+        <button type="button" class="secondary wl-entry" data-wheel-open>휠 검사 리플레이 열기 →</button>
         <div class="login-ticker rise d2">
           <div><b>구매 · 생산 · 품질</b><span>Manufacturing Operation Agent (시험 대상)</span></div>
           <div><b>Scenario + RAG</b><span>문헌 검색 기반 시험 설계 · 검토</span></div>
@@ -425,7 +427,7 @@ export function mountLive(element, selectedPage='agents', navigate) {
           <p class="finding">${description}</p>
         </div>
         <div class="heading-actions">
-          ${page==='agents'?'<button type="button" class="secondary" data-live-open-register>+ Agent 등록</button>':''}
+          ${page==='agents'?'<button type="button" class="secondary" data-wheel-open>휠 검사 시험실</button><button type="button" class="secondary" data-live-open-register>+ Agent 등록</button>':''}
           ${['live','execution'].includes(page)?'<button type="button" class="secondary" data-live-go="runs">실행 목록</button>':''}
           ${badge('실제 API')}
         </div>
@@ -979,6 +981,7 @@ function renderRun(force=false) {
         <span class="step-eyebrow">ACTIVE RUN · ${esc(run.system_id || 'UNIT')}</span>
         <h2>${esc(run.run_id)} <span class="mono dim">· ${esc(run.test_id)} ${esc(run.system_id || '')}</span></h2>
       </div>
+      ${run.wheel_replay?'<button type="button" class="secondary" data-wheel-result>휠 검사 리플레이 보기 →</button>':''}
       ${badge(run.status)}
     </div>
     ${run.status_reason?`<p class="live-hint">${esc(describeError({code:run.status_reason}).description)}</p>`:''}
@@ -1238,6 +1241,23 @@ function click(event) {
    if(entry)refresh().catch(failure);return;
   }
   if(target.hasAttribute('data-error-evidence')){const area=$('[data-live-result]');area?.scrollIntoView({block:'start'});area?.querySelector('button,summary')?.focus();return;}
+  if(target.hasAttribute('data-wheel-open') || target.hasAttribute('data-wheel-result')) {
+    const token=state.session?.access_token;
+    const close=wheelDialog({
+      record:target.hasAttribute('data-wheel-result')?state.run?.wheel_replay:null,
+      start:token?async (wheel,system_id)=>{
+        if(state.uncertain)throw new Error('접수 여부를 실행 목록에서 먼저 확인하세요.');
+        let run;
+        try {run=await api('/runs',{token,body:{test_id:'QL06',system_id,wheel}});}
+        catch(err){
+          if(!err.status || err.status>=500)state.uncertain=true;
+          throw new Error(err.message || '실행 목록에서 접수 여부를 확인하세요.');
+        }
+        close();state.pendingRunId=run.run_id;go('live',run.run_id);
+      }:null
+    });
+    return;
+  }
   if(target.hasAttribute('data-role-preset')) {
     const uid=target.dataset.rolePreset;
     for(const b of host.querySelectorAll('[data-role-preset]')) b.classList.toggle('on', b===target);

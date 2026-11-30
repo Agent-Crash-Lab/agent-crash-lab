@@ -41,7 +41,7 @@ def test_scenarios_lists_system_and_unit_tests(client):
         "S03",
         "S04",
         *[f"PN{i:02}" for i in range(1, 7)],
-        *[f"QL{i:02}" for i in range(1, 6)],
+        *[f"QL{i:02}" for i in range(1, 7)],
         "PA01",
         "PA02",
         "PA03",
