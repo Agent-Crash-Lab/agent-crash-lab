@@ -1,6 +1,12 @@
 // Compact cleanroom inspection cell. Repeated hardware shares instanced geometry.
 import * as T from './vendor/three.module.js';
 import { siliconTexture } from './hbm-scene.js';
+import { RenderPass } from './vendor/post/postprocessing/RenderPass.js';
+import { EffectComposer } from './vendor/post/postprocessing/EffectComposer.js';
+import { SSAOPass } from './vendor/post/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from './vendor/post/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from './vendor/post/postprocessing/ShaderPass.js';
+import { OutputPass } from './vendor/post/postprocessing/OutputPass.js';
 
 // Round the edges of a unit casting while keeping its broad faces planar.
 function castingGeometry() {
@@ -33,29 +39,86 @@ export function mountCell(canvas) {
       canvas,
       antialias: true,
       alpha: false,
-      powerPreference: 'low-power',
+      powerPreference: 'high-performance',
     });
   } catch {
     return null;
   }
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-7, 7, 5, -5, 0.1, 80);
-  scene.background = new T.Color(0xc6d1d5);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    camera = new T.PerspectiveCamera(34, 1, 0.1, 70);
+  scene.background = new T.Color(0xc8d4dc);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const ambient = new T.HemisphereLight(0xf7fcff, 0x91999f, 1.4);
-  const sun = new T.DirectionalLight(0xfff6e9, 2.05);
-  sun.position.set(-3, 13, 7);
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.type = T.VSMShadowMap;
+  const ambient = new T.HemisphereLight(0xf7fcff, 0x637482, 0.8);
+  const sun = new T.DirectionalLight(0xfff2dd, 3.4);
+  sun.position.set(-3.5, 8.5, 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.2, far: 35 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.025;
+  sun.shadow.bias = -0.00015;
+  sun.shadow.radius = 3;
+  sun.shadow.blurSamples = 4;
+  sun.shadow.normalBias = 0.013;
   scene.add(ambient, sun);
-  const fill = new T.DirectionalLight(0xc9e8ff, 0.95);
-  fill.position.set(4, 6, -4);
+  const fill = new T.DirectionalLight(0xb9d8ff, 1.7);
+  fill.position.set(4, 5, -3);
   scene.add(fill);
+  const renderTarget = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 2 });
+  const composer = new EffectComposer(renderer, renderTarget);
+  const beauty = new RenderPass(scene, camera);
+  composer.addPass(beauty);
+  const occlusion = new SSAOPass(scene, camera, 1, 1, 8);
+  occlusion.kernelRadius = 0.3;
+  occlusion.minDistance = 0.001;
+  occlusion.maxDistance = 0.12;
+  const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.14, 0.35, 1.1);
+  const focus = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      tDepth: { value: occlusion.normalRenderTarget.depthTexture },
+      cameraNear: { value: camera.near },
+      cameraFar: { value: camera.far },
+      focusDistance: { value: 4 },
+      focusAmount: { value: 0 },
+      resolution: { value: new T.Vector2(1, 1) },
+    },
+    vertexShader: `varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `
+      #include <packing>
+      uniform sampler2D tDiffuse,tDepth;
+      uniform float cameraNear,cameraFar,focusDistance,focusAmount;
+      uniform vec2 resolution;
+      varying vec2 vUv;
+      void main(){
+        float depth=texture2D(tDepth,vUv).x;
+        float distance=-perspectiveDepthToViewZ(depth,cameraNear,cameraFar);
+        float blur=clamp((abs(distance-focusDistance)-0.75)*2.2,0.0,5.0)*focusAmount;
+        vec2 pixel=blur/resolution;
+        vec3 color=texture2D(tDiffuse,vUv).rgb*0.28;
+        color+=texture2D(tDiffuse,vUv+vec2(pixel.x,0.0)).rgb*0.12;
+        color+=texture2D(tDiffuse,vUv-vec2(pixel.x,0.0)).rgb*0.12;
+        color+=texture2D(tDiffuse,vUv+vec2(0.0,pixel.y)).rgb*0.12;
+        color+=texture2D(tDiffuse,vUv-vec2(0.0,pixel.y)).rgb*0.12;
+        color+=texture2D(tDiffuse,vUv+pixel*0.71).rgb*0.06;
+        color+=texture2D(tDiffuse,vUv-pixel*0.71).rgb*0.06;
+        color+=texture2D(tDiffuse,vUv+vec2(pixel.x,-pixel.y)*0.71).rgb*0.06;
+        color+=texture2D(tDiffuse,vUv+vec2(-pixel.x,pixel.y)*0.71).rgb*0.06;
+        float edge=dot(vUv-0.5,vUv-0.5);
+        gl_FragColor=vec4(color*(1.0-edge*0.17),1.0);
+      }`,
+  });
+  // ShaderPass clones its input uniforms; depth must reference the live render target.
+  focus.uniforms.tDepth.value = occlusion.normalRenderTarget.depthTexture;
+  const output = new OutputPass();
+  composer.addPass(occlusion);
+  composer.addPass(bloom);
+  composer.addPass(focus);
+  composer.addPass(output);
   const boxGeo = new T.BoxGeometry(1, 1, 1),
     castGeo = castingGeometry(),
     cylGeo = new T.CylinderGeometry(0.5, 0.5, 1, 40);
@@ -63,10 +126,10 @@ export function mountCell(canvas) {
     batches = new Map(),
     unit = new T.Object3D(),
     textures = [];
-  const metal = 0xaebcc6,
-    white = 0xd4dadb,
-    ink = 0x243740,
-    graphite = 0x4b5c66,
+  const metal = 0xb7c3d0,
+    white = 0xe3e8eb,
+    ink = 0x162731,
+    graphite = 0x37434e,
     orange = 0xd59639;
   const v = (x, y, z) => new T.Vector3(x, y, z);
   function material(color) {
@@ -74,10 +137,12 @@ export function mountCell(canvas) {
       const isMetal = color === metal || color === graphite;
       cache.set(
         color,
-        new T.MeshStandardMaterial({
+        new T.MeshPhysicalMaterial({
           color,
-          roughness: isMetal ? 0.31 : 0.48,
-          metalness: isMetal ? 0.76 : 0.13,
+          roughness: isMetal ? 0.25 : 0.32,
+          metalness: isMetal ? 0.92 : 0.08,
+          clearcoat: isMetal ? 0.12 : 0.35,
+          clearcoatRoughness: 0.22,
         }),
       );
     }
@@ -129,32 +194,33 @@ export function mountCell(canvas) {
     textures.push(map);
     return map;
   }
-  // Broad ceiling luminaires and a darker floor give the optics and steel distinct reflections.
-  const environment = texture(
-    (g, w, h) => {
-      const gradient = g.createLinearGradient(0, 0, 0, h);
-      for (const [stop, color] of [
-        [0, '#f9ffff'],
-        [0.4, '#9ba9b1'],
-        [0.52, '#687782'],
-        [0.62, '#35434c'],
-        [1, '#b6b9b6'],
-      ])
-        gradient.addColorStop(stop, color);
-      g.fillStyle = gradient;
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 5; i++) {
-        g.fillStyle = '#ffffff';
-        g.fillRect((i * w) / 5 + 8, h * 0.22, w * 0.13, h * 0.06);
-        g.fillStyle = '#e9f5fb';
-        g.fillRect((i * w) / 5 + 8, h * 0.35, w * 0.09, h * 0.025);
-      }
-    },
-    512,
-    256,
-  );
+  // Linear HDR softboxes make the broad painted faces and machined steel reflect differently.
+  const envWidth = 512,
+    envHeight = 256;
+  const radiance = new Float32Array(envWidth * envHeight * 4);
+  for (let y = 0; y < envHeight; y++)
+    for (let x = 0; x < envWidth; x++) {
+      const u = x / envWidth,
+        t = y / envHeight;
+      const ceiling = Math.max(0, 1 - t * 1.8);
+      const softbox =
+        Math.exp(-Math.pow((t - 0.24) / 0.032, 8)) *
+        Math.pow(Math.max(0, Math.cos(u * Math.PI * 10)), 18);
+      const strip =
+        Math.exp(-Math.pow((t - 0.42) / 0.016, 2)) *
+        Math.pow(Math.max(0, Math.cos(u * Math.PI * 6 + 0.7)), 8);
+      const index = (y * envWidth + x) * 4;
+      radiance[index] = 0.15 + ceiling * 0.45 + softbox * 7 + strip * 1.3;
+      radiance[index + 1] = 0.19 + ceiling * 0.48 + softbox * 7.3 + strip * 1.6;
+      radiance[index + 2] = 0.24 + ceiling * 0.5 + softbox * 7.8 + strip * 1.9;
+      radiance[index + 3] = 1;
+    }
+  const environment = new T.DataTexture(radiance, envWidth, envHeight, T.RGBAFormat, T.FloatType);
   environment.mapping = T.EquirectangularReflectionMapping;
+  environment.needsUpdate = true;
+  textures.push(environment);
   scene.environment = environment;
+  scene.environmentIntensity = 0.8;
   function plaque(text, x, y, z, width = 0.85) {
     const map = texture(
       (g, w, h) => {
@@ -199,10 +265,16 @@ export function mountCell(canvas) {
   );
   grating.wrapS = grating.wrapT = T.RepeatWrapping;
   grating.repeat.set(11, 8);
-  grating.anisotropy = 4;
+  grating.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const floor = new T.Mesh(
     new T.PlaneGeometry(13.4, 9.4),
-    new T.MeshStandardMaterial({ map: grating, roughness: 0.85 }),
+    new T.MeshStandardMaterial({
+      map: grating,
+      roughness: 0.47,
+      metalness: 0.4,
+      bumpMap: grating,
+      bumpScale: 0.006,
+    }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -423,11 +495,170 @@ export function mountCell(canvas) {
   const quill = cylinder(0, 0, 0, 0.065, 1, metal, arm);
   cast(0, 0, 0.29, 0.45, 0.033, 0.1, graphite, fork);
   for (const dx of [-0.165, 0.165]) cast(dx, 0, 0.065, 0.064, 0.029, 0.49, metal, fork);
+  // Curved service hoses bend at the joints and terminate at threaded couplings.
+  function hose(points, radius, color, parent = scene) {
+    const path = new T.CatmullRomCurve3(points.map((p) => v(...p)));
+    const mesh = new T.Mesh(new T.TubeGeometry(path, 40, radius, 10, false), material(color));
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  hose(
+    [
+      [-1.23, 0.62, 1.5],
+      [-1.48, 0.9, 1.6],
+      [-1.43, 1.36, 1.6],
+      [-1.12, 1.64, 1.46],
+    ],
+    0.043,
+    ink,
+  );
+  for (const dx of [-0.05, 0.05]) {
+    hose(
+      [
+        [2.2 + dx, 1.2, -0.95],
+        [2.3 + dx, 2.85, -1.01],
+        [1.9 + dx, 3.24, -0.98],
+        [0.12 + dx, 3.23, -0.76],
+      ],
+      0.023,
+      ink,
+    );
+  }
+  // Radial machining marks, flange bolts and polished edges on the arm pedestal.
+  const torusGeo = new T.TorusGeometry(1, 0.024, 12, 64);
+  function ring(x, y, z, r, color, parent = scene) {
+    const mesh = new T.Mesh(torusGeo, material(color));
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.scale.setScalar(r);
+    parent.add(mesh);
+    return mesh;
+  }
+  for (const [y, r] of [
+    [0.1, 0.64],
+    [0.26, 0.635],
+    [0.52, 0.635],
+    [0.68, 0.475],
+    [0.93, 0.46],
+    [1.56, 0.336],
+  ])
+    ring(pivot.x, y, pivot.z, r, metal);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    cylinder(
+      pivot.x + 0.53 * Math.cos(angle),
+      0.626,
+      pivot.z + 0.53 * Math.sin(angle),
+      0.028,
+      0.022,
+      metal,
+    );
+  }
+  ring(0, 0.198, 0, 0.105, metal, elbow);
+  // Concentric objective rings, a recessed optical element and tiny retaining screws.
+  for (const [y, r] of [
+    [2.61, 0.2],
+    [2.575, 0.205],
+    [2.525, 0.198],
+    [2.485, 0.19],
+    [2.44, 0.145],
+    [2.37, 0.14],
+  ])
+    ring(0, y, 0.01, r, metal, head);
+  const glassLens = new T.Mesh(
+    new T.SphereGeometry(0.08, 40, 20),
+    new T.MeshPhysicalMaterial({
+      color: 0x164b64,
+      metalness: 0.6,
+      roughness: 0.08,
+      clearcoat: 1,
+      iridescence: 0.65,
+      iridescenceIOR: 1.35,
+    }),
+  );
+  glassLens.scale.set(1, 0.16, 1);
+  glassLens.position.set(0, 2.319, 0.01);
+  head.add(glassLens);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    cylinder(
+      Math.cos(angle) * 0.17,
+      2.622,
+      0.01 + Math.sin(angle) * 0.17,
+      0.012,
+      0.01,
+      metal,
+      head,
+    );
+  }
+  const lightMaterial = new T.MeshStandardMaterial({
+    color: 0xc6fff2,
+    emissive: 0x96ffdf,
+    emissiveIntensity: 2.3,
+  });
+  const lamp = new T.Mesh(new T.TorusGeometry(0.111, 0.009, 12, 64), lightMaterial);
+  lamp.rotation.x = Math.PI / 2;
+  lamp.position.set(0, 2.33, 0.01);
+  head.add(lamp);
+  const workLight = new T.PointLight(0xa6ffe9, 0.35, 1.5, 2);
+  workLight.position.set(0, 2.22, 0.01);
+  head.add(workLight);
+  // Horizontal camera module with a copper heat sink and slotted rear casting.
+  cast(0.29, 2.98, -0.3, 0.16, 0.28, 0.55, ink, head);
+  for (let i = 0; i < 9; i++) box(0.38, 2.99, -0.53 + i * 0.055, 0.075, 0.24, 0.018, metal, head);
+  for (const x of [-0.24, 0.24])
+    for (const z of [-0.68, -0.08]) cylinder(x, 3.132, z, 0.025, 0.025, graphite, head);
+  // Work surface has concentric vacuum channels and radial registration marks.
+  for (const radius of [0.31, 0.36, 0.435, 0.49]) ring(1.1, 1.285, 0.01, radius, metal);
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6;
+    cylinder(1.1 + 0.47 * Math.cos(angle), 1.296, 0.01 + 0.47 * Math.sin(angle), 0.016, 0.012, ink);
+  }
+  for (const x of [-0.02, 2.28]) {
+    cast(x, 2.1, -0.87, 0.31, 1.85, 0.37, white);
+    box(x, 2.16, -0.667, 0.13, 1.58, 0.022, graphite);
+    for (let y = 1.53; y < 2.85; y += 0.22) {
+      cylinder(x, y, -0.65, 0.018, 0.014, metal);
+    }
+  }
+  // Enclosed base kickplate, lower vents, and stainless service hardware.
+  for (const [x, w] of [
+    [-3, 2.03],
+    [1.13, 2.7],
+    [3.98, 1.23],
+  ]) {
+    cast(x, 0.16, 0.73, w, 0.13, 0.1, ink);
+    box(x, 0.25, 0.79, w * 0.97, 0.027, 0.04, metal);
+    for (let i = 0; i < 10; i++)
+      box(x - w * 0.38 + i * w * 0.083, 0.32, 0.849, w * 0.046, 0.037, 0.008, graphite);
+  }
+  // Suspended supply plenums establish depth behind the inspection station.
+  for (const x of [-3.9, 0.1, 4.1]) {
+    cast(x, 3.58, -2.85, 3.35, 0.28, 0.96, white);
+    for (let i = 0; i < 16; i++)
+      box(x - 1.42 + i * 0.19, 3.427, -2.85, 0.06, 0.025, 0.83, graphite);
+    for (const dx of [-1.3, 1.3]) pipe(v(x + dx, 3.72, -3.1), v(x + dx, 3.95, -3.1), 0.025, metal);
+    const lamp = new T.Mesh(
+      new T.BoxGeometry(3.0, 0.032, 0.057),
+      new T.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xd6eaff,
+        emissiveIntensity: 2.8,
+      }),
+    );
+    lamp.position.set(x, 3.44, -2.34);
+    scene.add(lamp);
+  }
   const chip = new T.Group();
   scene.add(chip);
   box(0, 0, 0, 0.64, 0.08, 0.64, 0x355449, chip);
   for (let i = 0; i < 4; i++) {
-    box(0, 0.07 + i * 0.064, 0, 0.52, 0.055, 0.52, 0x536590, chip);
+    cast(0, 0.07 + i * 0.064, 0, 0.52, 0.055, 0.52, 0x394b66, chip);
+    for (const z of [-0.259, 0.259])
+      box(0, 0.047 + i * 0.064, z, 0.5, 0.007, 0.006, 0xb4a17b, chip);
+    for (const x of [-0.259, 0.259])
+      box(x, 0.047 + i * 0.064, 0, 0.006, 0.007, 0.5, 0xb4a17b, chip);
     box(0, 0.085 + i * 0.064, 0.261, 0.49, 0.014, 0.006, 0xe0b46d, chip);
   }
   // Share the die-face artwork with the exploded view.
@@ -437,7 +668,14 @@ export function mountCell(canvas) {
   textures.push(dieMap);
   const face = new T.Mesh(
     new T.PlaneGeometry(0.515, 0.515),
-    new T.MeshStandardMaterial({ map: dieMap, roughness: 0.3, metalness: 0.45 }),
+    new T.MeshPhysicalMaterial({
+      map: dieMap,
+      roughness: 0.22,
+      metalness: 0.65,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.15,
+      iridescence: 0.32,
+    }),
   );
   face.rotation.x = -Math.PI / 2;
   face.position.y = 0.29;
@@ -488,10 +726,15 @@ export function mountCell(canvas) {
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   }
-  let theta = 0.42,
-    elevation = 0.49,
+  let shadowsDirty = true;
+  let theta = 0.51,
+    elevation = 0.42,
     zoom = 1,
     drag = null,
+    viewAmount = 0,
+    viewFrom = 0,
+    viewDestination = 0,
+    viewStarted = 0,
     phase = 1,
     runFrame = 0,
     started = 0,
@@ -510,24 +753,33 @@ export function mountCell(canvas) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   function cameraView() {
     if (!width || !height) return;
-    const span =
-      zoom > 1 ? Math.max(2.95, (4.2 * height) / width) : Math.max(6.65, (13.4 * height) / width);
-    camera.left = (-span * width) / height / 2;
-    camera.right = -camera.left;
-    camera.top = span / 2;
-    camera.bottom = -camera.top;
-    const target = zoom > 1 ? v(1.1, 1.87, 0) : v(0, 1.25, -0.4);
+    camera.aspect = width / height;
+    const target = v(-0.15, 1.2, -0.6).lerp(v(1.1, 1.85, -0.05), viewAmount);
+    const span = T.MathUtils.lerp(
+      Math.max(6.9, 14.8 / camera.aspect),
+      Math.max(2.7, 4.6 / camera.aspect),
+      viewAmount,
+    );
+    const distance = span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     camera.position
       .copy(target)
       .add(
         v(
-          17 * Math.sin(theta) * Math.cos(elevation),
-          17 * Math.sin(elevation),
-          17 * Math.cos(theta) * Math.cos(elevation),
+          distance * Math.sin(theta) * Math.cos(elevation),
+          distance * Math.sin(elevation),
+          distance * Math.cos(theta) * Math.cos(elevation),
         ),
       );
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    focus.uniforms.focusDistance.value = -v(1.1, 1.53, 0.01).applyMatrix4(camera.matrixWorldInverse)
+      .z;
+    focus.uniforms.focusAmount.value = viewAmount;
+    occlusion.ssaoMaterial.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+    occlusion.ssaoMaterial.uniforms.cameraInverseProjectionMatrix.value.copy(
+      camera.projectionMatrixInverse,
+    );
   }
   function aim(link, a, b) {
     link.position.copy(a).lerp(b, 0.5);
@@ -535,6 +787,7 @@ export function mountCell(canvas) {
     link.quaternion.setFromUnitVectors(v(0, 0, 1), b.clone().sub(a).normalize());
   }
   function draw() {
+    if (canvas.parentElement.dataset.mode !== 'cell') return;
     const ease = (t) => {
       t = Math.min(1, Math.max(0, t));
       return t * t * (3 - 2 * t);
@@ -578,7 +831,9 @@ export function mountCell(canvas) {
     tag.textContent = released ? '출하 반영' : measurement;
     tag.dataset.warn = String(warning);
     renderer.setViewport(0, 0, width, height);
-    renderer.render(scene, camera);
+    renderer.shadowMap.needsUpdate = shadowsDirty || (active && phase < 1);
+    shadowsDirty = false;
+    composer.render();
     // A second camera uses the very same chip transform, including during pickup.
     scope.hidden = width < 550 || zoom > 1 || canvas.parentElement.dataset.mode !== 'cell';
     if (!scope.hidden) {
@@ -594,15 +849,22 @@ export function mountCell(canvas) {
       renderer.setScissor(left, bottom, w, h);
       renderer.setViewport(left, bottom, w, h);
       renderer.setScissorTest(true);
+      const autoClear = renderer.autoClear;
+      renderer.autoClear = true;
       renderer.render(scene, macroCamera);
+      renderer.autoClear = autoClear;
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, width, height);
     }
   }
   function frame(t) {
-    phase = Math.min(1, (t - started) / 2400);
+    if (active) phase = Math.min(1, (t - started) / 2400);
+    const progress = Math.min(1, Math.max(0, (t - viewStarted) / 800));
+    const ease = progress * progress * (3 - 2 * progress);
+    viewAmount = T.MathUtils.lerp(viewFrom, viewDestination, ease);
+    cameraView();
     draw();
-    if (active && phase < 1) runFrame = requestAnimationFrame(frame);
+    if ((active && phase < 1) || progress < 1) runFrame = requestAnimationFrame(frame);
   }
   const resize = new ResizeObserver(() => {
     width = canvas.clientWidth;
@@ -610,6 +872,13 @@ export function mountCell(canvas) {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     cameraView();
+    composer.setSize(width, height);
+    const pixelRatio = renderer.getPixelRatio();
+    occlusion.setSize(Math.ceil((width * pixelRatio) / 2), Math.ceil((height * pixelRatio) / 2));
+    focus.uniforms.resolution.value.set(
+      width * renderer.getPixelRatio(),
+      height * renderer.getPixelRatio(),
+    );
     draw();
   });
   resize.observe(canvas);
@@ -647,6 +916,12 @@ export function mountCell(canvas) {
   const zoomButton = canvas.parentElement.querySelector('[data-cell-zoom]');
   zoomButton.onclick = () => {
     zoom = zoom === 1 ? 1.45 : 1;
+    viewFrom = viewAmount;
+    viewDestination = zoom > 1 ? 1 : 0;
+    viewStarted = performance.now();
+    cancelAnimationFrame(runFrame);
+    if (reduced.matches) viewAmount = viewDestination;
+    else runFrame = requestAnimationFrame(frame);
     zoomButton.textContent = zoom > 1 ? '전경으로' : '장비 확대';
     zoomButton.setAttribute('aria-pressed', String(zoom > 1));
     cameraView();
@@ -656,6 +931,7 @@ export function mountCell(canvas) {
     update(event, sheet, isFirst, playing, sample = 'D3') {
       cancelAnimationFrame(runFrame);
       kind = event.kind;
+      shadowsDirty = true;
       first = isFirst;
       warning = !!sheet?.reasons?.length;
       beacon.material = material(warning ? orange : 0x35ba96);
@@ -667,7 +943,8 @@ export function mountCell(canvas) {
       phase = active ? 0 : 1;
       started = performance.now();
       if (width && height) draw();
-      if (active) runFrame = requestAnimationFrame(frame);
+      if (active || Math.abs(viewAmount - viewDestination) > 0.001)
+        runFrame = requestAnimationFrame(frame);
     },
     stop() {
       active = false;
@@ -683,6 +960,12 @@ export function mountCell(canvas) {
         if (obj.isInstancedMesh) obj.dispose();
       });
       resources.forEach((r) => r.dispose());
+      occlusion.dispose();
+      bloom.dispose();
+      focus.dispose();
+      output.dispose();
+      composer.dispose();
+      cache.forEach((m) => m.dispose());
       sun.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

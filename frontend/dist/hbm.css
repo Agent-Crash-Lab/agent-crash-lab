@@ -3,7 +3,7 @@
 .hbm-lab .wl-controls select{background:#202c3a;border-color:#3b4a5a}.hbm-lab .wl-stage,.hbm-lab .wl-sheet,.hbm-lab .wl-events,.hbm-lab .wl-results,.hbm-lab .wl-launch{background:#19232f;border-color:#394758}
 .hbm-lab .wl-layout{grid-template-columns:minmax(0,2.7fr) minmax(240px,1fr)}
 .hbm-lab .wl-stagebar{font-size:13px;padding:12px 17px}.hbm-lab .wl-stagebar b{color:#acc8dc}.hbm-lab .wl-readout{min-height:0;padding:12px 18px 10px}.hbm-lab .wl-readout h2{font-size:20px}.hbm-lab .wl-controls{margin-bottom:12px}
-.fab-viewport{position:relative;height:clamp(310px,32vw,446px);overflow:hidden;background:radial-gradient(ellipse at 47% 46%,#283c55,#0d1725 80%)}
+.fab-viewport{position:relative;height:clamp(390px,40vw,570px);overflow:hidden;background:radial-gradient(ellipse at 47% 46%,#283c55,#0d1725 80%)}
 .fab-viewport canvas{display:block;position:absolute;width:100%;height:100%;inset:0;cursor:grab;touch-action:none}.fab-viewport canvas:active{cursor:grabbing}
 .fab-viewport[data-mode=cell] [data-stack],.fab-viewport[data-mode=stack] [data-cell]{visibility:hidden;pointer-events:none}
 .fab-viewport[data-mode=cell] [data-stack-view],.fab-viewport[data-mode=stack] [data-cell-zoom]{display:none}
