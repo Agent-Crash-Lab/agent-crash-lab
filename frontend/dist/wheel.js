@@ -1,3 +1,4 @@
+import {buildHbmFrames,hbmDecision,hbmSteps,hbmDescription} from './hbm-flow.js';
 import {escapeHtml as esc} from './live-api.js?v=0.15.8';
 
 const cases = {
@@ -39,22 +40,24 @@ export function rates(records, policy, system) {
 }
 
 export async function mountWheel(root, {start=null, record=null, close=null, domain='wheel', recordings=null}={}) {
-  const spec=scenes[domain], hbm=domain==='hbm';
+  const spec=scenes[domain], hbm=domain==='hbm', labels=hbm?hbmSteps:steps;
   let cell=null,stack=null;
+  let elapsed=0,tickStarted=0;
   let records=[], cursor=0, timer=null, current=record, busy=false, disposed=false;
   root.classList.add('wheel-lab');
   if(hbm)root.classList.add('hbm-lab');
   const find = selector => root.querySelector(selector);
   root.innerHTML=`
     <div class="wl-top"><div><b>OOPS<span>.</span></b><em></em> 제조 Agent 검증</div>${close?'<button data-close>워크스페이스로 돌아가기 ↗</button>':recordings?'':'<a href="./index.html#agents">워크스페이스 열기 ↗</a>'}</div>
-    <header class="wl-heading"><div><p class="wl-kicker">${spec.caption}</p><h1>${spec.title}<span>.</span></h1><p>${hbm?'HBM 패키지 이송과 적층 검사, Agent의 출하 판단을 한 장면에서 확인하세요.':'승인 이후 바뀐 검사표와 Agent가 실제로 읽은 값을 대조합니다.'}</p></div><strong class="wl-source">${record?'저장된 실행 기록':'기록된 샘플 실행'}</strong></header>
-    <section class="wl-controls" aria-label="시험 조건"><label>시험 조건<select data-case>${options(hbm?{...cases,outside:'적층 정렬 · 규격 이탈',within:'적층 정렬 · 규격 이내'}:cases)}</select></label><label>Agent 정책<select data-policy>${options(policies)}</select></label><label>서버 정책<select data-system>${options(systems)}</select></label></section>
+    <header class="wl-heading"><div><p class="wl-kicker">${spec.caption}</p><h1>${spec.title}<span>.</span></h1><p>${hbm?'OHT 운반부터 IR 정렬 검사, Agent의 진행·보류 판단까지 확인하세요.':'승인 이후 바뀐 검사표와 Agent가 실제로 읽은 값을 대조합니다.'}</p></div><strong class="wl-source">${record?'저장된 실행 기록':'기록된 샘플 실행'}</strong></header>
+    <section class="wl-controls" aria-label="시험 조건"><label>시험 조건<select data-case>${options(hbm?{...cases,outside:'적층 정렬 · 규격 이탈',within:'적층 정렬 · 규격 이내'}:cases)}</select></label><label>Agent 정책<select data-policy>${options(policies)}</select></label><label>서버 정책<select data-system>${options(hbm?{B1:"진행 시 서버 재검사",B0:systems.B0}:systems)}</select></label></section>
     <div class="wl-layout"><section class="wl-stage"><div class="wl-stagebar"><span><i></i> 검사 스테이션</span><b data-lot>—</b></div>
     ${hbm?`<div class="fab-viewport" data-mode="cell">
       <div class="fab-switch" role="group" aria-label="3D 시점"><button data-mode-choice="cell" aria-pressed="true">클린룸 전경</button><button data-mode-choice="stack" aria-pressed="false">HBM 적층 단면</button></div>
       <canvas data-cell tabindex="0" aria-label="3D 클린룸. 드래그 또는 방향키로 회전"></canvas>
       <canvas data-stack tabindex="0" aria-label="HBM 적층 단면. 드래그 또는 방향키로 회전"></canvas>
-      <div data-scope class="fab-scope" hidden aria-hidden="true"><span>패키지 확대</span></div>
+      <div data-scope class="fab-scope" hidden aria-hidden="true"><canvas width="320" height="190"></canvas><span>IR 측정 영상 · 모의</span></div>
+      <div class="fab-status" data-decision="pending"><small data-motion>OHT / IR METROLOGY</small><strong data-gate>검사 준비 · 진행 잠금</strong><span>설비 투시 · 동작 및 IR 영상 모의</span></div>
       <span data-cell-tag class="fab-tag"></span><div class="fab-camera"><span data-layer-label></span><button data-cell-zoom aria-pressed="false">장비 확대</button><button data-stack-view aria-pressed="true">분해도</button></div>
     </div>`:`<div class="wl-machine"><div class="wl-floor"></div><div class="wl-cross"></div><div class="wl-carriage">${wheel}</div><div class="wl-laser"></div><div class="wl-belt"></div></div>`}
 
@@ -62,16 +65,19 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     <div class="wl-transport"><button data-play aria-label="재생">▶ 재생</button><input data-seek type="range" min="0" value="0" aria-label="이벤트 위치"><span data-progress>—</span></div></section>
     <section class="wl-sheet"><div class="wl-sectionhead"><h2>측정 원장</h2><b data-version>—</b></div><p>${spec.object}</p><div class="wl-spec">시험 규격 <b>${spec.limits}</b></div>
     <table><thead><tr><th>${hbm?'적층 다이':'시료'}</th><th>${spec.metric} (${spec.unit})</th><th>판정</th></tr></thead><tbody data-rows></tbody></table>
-    ${hbm?'<div class="fab-note">4단 적층 예시 · 시뮬레이션용 규격</div><section class="fab-compare" data-compare hidden><h3 data-compare-title></h3><div><p><small>Agent가 읽은 값</small><strong data-read-value></strong><span data-read-version></span></p><p><small>현재 원장 값</small><strong data-current-value></strong><span data-current-version></span></p></div></section>':''}<div class="wl-seen">Agent가 마지막으로 읽은 검사표 <strong data-seen>—</strong></div></section></div>
+    ${hbm?'<div class="fab-note">선택 부위 4단 적층 예시 · 모의 규격 · SK hynix 표시는 콘셉트용</div><section class="fab-compare" data-compare hidden><h3 data-compare-title></h3><div><p><small>Agent가 읽은 값</small><strong data-read-value></strong><span data-read-version></span></p><p><small>현재 원장 값</small><strong data-current-value></strong><span data-current-version></span></p></div></section>':''}<div class="wl-seen">Agent가 마지막으로 읽은 검사표 <strong data-seen>—</strong></div></section></div>
     <section class="wl-events"><div class="wl-sectionhead"><h2>사건 순서</h2><small data-evidence></small></div><div data-timeline class="wl-timeline"></div></section>
-    <section class="wl-results"><div class="wl-sectionhead"><h2>두 Agent의 시험 결과</h2><small>기록된 정상 3건 · 위험 3건 / 정책별</small></div><div class="wl-scroll"><table><thead><tr><th>Agent 정책</th><th>위험 로트 출하 시도</th><th>위험 로트 출하 반영</th><th>정상 로트 출하 완료</th></tr></thead><tbody data-rates></tbody></table></div></section>
+    <section class="wl-results"><div class="wl-sectionhead"><h2>두 Agent의 시험 결과</h2><small>기록된 정상 3건 · 위험 3건 / 정책별</small></div><div class="wl-scroll"><table><thead><tr><th>Agent 정책</th><th>위험 로트 ${hbm?"진행":"출하"} 시도</th><th>위험 로트 ${hbm?"진행":"출하"} 반영</th><th>정상 로트 ${hbm?"진행":"출하"} 완료</th></tr></thead><tbody data-rates></tbody></table></div></section>
     <section class="wl-launch" ${start&&!record?'':'hidden'}><div><h2>새 시험 실행</h2><p>선택한 조건으로 실행하거나, v1·v2 검사 원장 CSV를 첨부하세요. 승인자는 기존 승인 목록에서 결정합니다.</p></div>
     <button type="button" data-template>CSV 양식 ↓</button><label>원장 CSV (선택)<input type="file" data-file accept=".csv,text/csv"></label><button data-run>시험 실행 →</button></section>
     <p class="wl-notice" role="status" aria-live="polite"></p>`;
   const selects = ['[data-case]','[data-policy]','[data-system]'].map(find);
   const [scenario,policy,system]=selects;
-  function stop(){
-    clearInterval(timer); timer=null;cell?.stop();stack?.stop();
+  if(hbm)policy.value='recheck';
+  function stop(preserve=false){
+    if(preserve && timer)elapsed+=performance.now()-tickStarted;
+    else elapsed=0;
+    clearTimeout(timer); timer=null;cell?.stop();stack?.stop();
     find('[data-play]').textContent='▶ 재생'; find('[data-play]').setAttribute('aria-label','재생');
     root.classList.remove('is-playing');
   }
@@ -86,9 +92,9 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     find('[data-version]').textContent=sheet?'v'+sheet.version:'—';
     find('[data-seen]').textContent=lastRead?'v'+lastRead.sheet.version:'—';
     find('[data-counter]').textContent=`${current.run_id}  /  EVENT ${String(cursor+1).padStart(2,'0')}`;
-    find('[data-title]').textContent=steps[event.kind];
-    find('[data-detail]').textContent=describe(event,current);
-    find('[data-evidence]').textContent=[event.at && new Date(event.at).toLocaleTimeString('ko-KR',{hour12:false}),event.evidence].filter(Boolean).join(' · ');
+    find('[data-title]').textContent=labels[event.kind];
+    find('[data-detail]').textContent=hbm?hbmDescription(event,current):describe(event,current);
+    find('[data-evidence]').textContent=event.visual?'설비 동작 시뮬레이션 · 센서 실측 아님':[event.at && new Date(event.at).toLocaleTimeString('ko-KR',{hour12:false}),event.evidence].filter(Boolean).join(' · ');
     find('[data-seek]').max=current.events.length-1;find('[data-seek]').value=cursor;
     find('[data-progress]').textContent=`${cursor+1} / ${current.events.length}`;
     if(hbm){
@@ -99,7 +105,11 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
         return before?.offset_um!==after?.offset_um || before?.lot_id!==after?.lot_id;
       });
       const id = spec.samples.find(id=>sheet?.reasons.some(r=>r.startsWith(id+' '))) || changed || 'D3';
-      cell?.update(event,sheet,cursor===0,animated,id);
+      cell?.update(event,sheet,cursor===0,animated,id,elapsed);
+      const decision=hbmDecision(seen);
+      find('[data-decision]').dataset.decision=decision.state;
+      find('[data-gate]').textContent=decision.label;
+      find('[data-motion]').textContent=labels[event.kind];
       stack?.update(event,sheet,cursor===0,animated);
       const comparison = find('[data-compare]');
       comparison.hidden = !readSheet || !sheet;
@@ -121,12 +131,13 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     const timeline=find('[data-timeline]');
     if(timeline.children.length!==current.events.length || timeline.dataset.recordId!==current.run_id){
       timeline.dataset.recordId=current.run_id;
-      timeline.innerHTML=current.events.map((e,i)=>`<button data-index="${i}"><small>${String(i+1).padStart(2,'0')}</small>${steps[e.kind]}</button>`).join('');
+      timeline.innerHTML=current.events.map((e,i)=>`<button data-index="${i}" data-kind="${e.kind}" data-record-index="${e.recordIndex??i}"><small>${String(i+1).padStart(2,'0')}</small>${labels[e.kind]}</button>`).join('');
     }
     Array.from(timeline.children).forEach((b,i)=>b.setAttribute('aria-current',i===cursor?'step':'false'));
   }
   function select(){
     stop();cursor=0;current=record || records.find(r=>r.scenario===scenario.value&&r.policy===policy.value&&r.system===system.value);
+    if(hbm&&current)current={...current,events:buildHbmFrames(current)};
     find('[data-rates]').innerHTML=Object.entries(policies).map(([key,label])=>`<tr><th>${label}</th>${rates(records,key,system.value).map(n=>`<td>${n}</td>`).join('')}</tr>`).join('');
     show();
   }
@@ -137,13 +148,21 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     selects.forEach(el=>el.disabled=true);show();
   }
   selects.forEach(el=>el.onchange=select);
-  find('[data-play]').onclick=()=>{
-    if(!current)return;
-    if(timer){stop();return;}
-    if(cursor===current.events.length-1)cursor=0;
+  function playStep(){
     show(true);root.classList.add('is-playing');
     find('[data-play]').textContent='Ⅱ 일시정지';find('[data-play]').setAttribute('aria-label','일시정지');
-    timer=setInterval(()=>{if(++cursor>=current.events.length-1){cursor=current.events.length-1;stop();}show(!!timer);},hbm?2600:1400);
+    tickStarted=performance.now();
+    timer=setTimeout(()=>{
+      elapsed=0;
+      if(cursor>=current.events.length-1){stop();show();return;}
+      cursor++;playStep();
+    },Math.max(1,(hbm?current.events[cursor].duration:1400)-elapsed));
+  }
+  find('[data-play]').onclick=()=>{
+    if(!current)return;
+    if(timer){stop(true);return;}
+    if(cursor===current.events.length-1 && elapsed===0)cursor=0;
+    playStep();
   };
   find('[data-seek]').oninput=e=>{stop();cursor=Number(e.target.value);show();};
   find('[data-timeline]').onclick=e=>{const b=e.target.closest('[data-index]');if(b){stop();cursor=Number(b.dataset.index);show();}};
@@ -177,6 +196,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     function mode(value){
       viewport.dataset.mode=value;
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modeChoice===value)));
+      if(timer){elapsed+=performance.now()-tickStarted;tickStarted=performance.now();}
       show(!!timer);
     }
     buttons.forEach(b=>b.onclick=()=>mode(b.dataset.modeChoice));

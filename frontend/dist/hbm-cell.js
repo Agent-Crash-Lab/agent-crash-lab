@@ -1,12 +1,12 @@
 // Compact cleanroom inspection cell. Repeated hardware shares instanced geometry.
-import * as T from './vendor/three.module.js';
-import { siliconTexture } from './hbm-scene.js';
-import { RenderPass } from './vendor/post/postprocessing/RenderPass.js';
-import { EffectComposer } from './vendor/post/postprocessing/EffectComposer.js';
-import { SSAOPass } from './vendor/post/postprocessing/SSAOPass.js';
-import { UnrealBloomPass } from './vendor/post/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from './vendor/post/postprocessing/ShaderPass.js';
-import { OutputPass } from './vendor/post/postprocessing/OutputPass.js';
+import * as T from "./vendor/three.module.js";
+import { brandImageUrl } from "./hbm-brand.js";
+import { RenderPass } from "./vendor/post/postprocessing/RenderPass.js";
+import { EffectComposer } from "./vendor/post/postprocessing/EffectComposer.js";
+import { SSAOPass } from "./vendor/post/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "./vendor/post/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "./vendor/post/postprocessing/ShaderPass.js";
+import { OutputPass } from "./vendor/post/postprocessing/OutputPass.js";
 
 // Round the edges of a unit casting while keeping its broad faces planar.
 function castingGeometry() {
@@ -18,8 +18,9 @@ function castingGeometry() {
   for (let i = 0; i < position.count; i++) {
     point.fromBufferAttribute(position, i);
     // Concentrate the outer subdivision at the rim so the bevel stays narrow.
-    for (const axis of ['x', 'y', 'z']) {
-      if (Math.abs(point[axis]) === 0.375) point[axis] = Math.sign(point[axis]) * 0.46;
+    for (const axis of ["x", "y", "z"]) {
+      if (Math.abs(point[axis]) === 0.375)
+        point[axis] = Math.sign(point[axis]) * 0.46;
     }
     core.copy(point).clampScalar(-0.46, 0.46);
     direction.subVectors(point, core);
@@ -39,7 +40,7 @@ export function mountCell(canvas) {
       canvas,
       antialias: true,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: "high-performance",
     });
   } catch {
     return null;
@@ -58,7 +59,14 @@ export function mountCell(canvas) {
   sun.position.set(-3.5, 8.5, 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.2, far: 35 });
+  Object.assign(sun.shadow.camera, {
+    left: -9,
+    right: 9,
+    top: 9,
+    bottom: -9,
+    near: 0.2,
+    far: 35,
+  });
   sun.shadow.bias = -0.00015;
   sun.shadow.radius = 3;
   sun.shadow.blurSamples = 4;
@@ -67,7 +75,10 @@ export function mountCell(canvas) {
   const fill = new T.DirectionalLight(0xb9d8ff, 1.7);
   fill.position.set(4, 5, -3);
   scene.add(fill);
-  const renderTarget = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 2 });
+  const renderTarget = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    samples: 2,
+  });
   const composer = new EffectComposer(renderer, renderTarget);
   const beauty = new RenderPass(scene, camera);
   composer.addPass(beauty);
@@ -159,7 +170,7 @@ export function mountCell(canvas) {
       parent.add(mesh);
       return mesh;
     }
-    const key = geometry.uuid + '-' + color;
+    const key = geometry.uuid + "-" + color;
     if (!batches.has(key)) batches.set(key, { geometry, color, matrices: [] });
     unit.position.copy(p);
     unit.scale.copy(scale);
@@ -185,10 +196,10 @@ export function mountCell(canvas) {
     );
   }
   function texture(draw, w = 512, h = 256) {
-    const image = document.createElement('canvas');
+    const image = document.createElement("canvas");
     image.width = w;
     image.height = h;
-    draw(image.getContext('2d'), w, h);
+    draw(image.getContext("2d"), w, h);
     const map = new T.CanvasTexture(image);
     map.colorSpace = T.SRGBColorSpace;
     textures.push(map);
@@ -215,7 +226,13 @@ export function mountCell(canvas) {
       radiance[index + 2] = 0.24 + ceiling * 0.5 + softbox * 7.8 + strip * 1.9;
       radiance[index + 3] = 1;
     }
-  const environment = new T.DataTexture(radiance, envWidth, envHeight, T.RGBAFormat, T.FloatType);
+  const environment = new T.DataTexture(
+    radiance,
+    envWidth,
+    envHeight,
+    T.RGBAFormat,
+    T.FloatType,
+  );
   environment.mapping = T.EquirectangularReflectionMapping;
   environment.needsUpdate = true;
   textures.push(environment);
@@ -224,12 +241,12 @@ export function mountCell(canvas) {
   function plaque(text, x, y, z, width = 0.85) {
     const map = texture(
       (g, w, h) => {
-        g.fillStyle = '#2a414b';
+        g.fillStyle = "#2a414b";
         g.fillRect(0, 0, w, h);
-        g.fillStyle = '#9fe7d9';
+        g.fillStyle = "#9fe7d9";
         g.fillRect(0, 0, 14, h);
-        g.fillStyle = '#f4f8f6';
-        g.font = 'bold 61px sans-serif';
+        g.fillStyle = "#f4f8f6";
+        g.font = "bold 61px sans-serif";
         g.fillText(text, 29, 85, w - 58);
       },
       512,
@@ -244,21 +261,22 @@ export function mountCell(canvas) {
   }
   const grating = texture(
     (g) => {
-      g.fillStyle = '#3f4a52';
+      g.fillStyle = "#3f4a52";
       g.fillRect(0, 0, 256, 256);
-      g.fillStyle = '#c3cbd0';
+      g.fillStyle = "#c3cbd0";
       g.fillRect(5, 5, 246, 246);
-      g.fillStyle = '#8c979e';
+      g.fillStyle = "#8c979e";
       g.fillRect(9, 9, 238, 238);
       for (let a = 15; a < 245; a += 10)
         for (let b = 15; b < 245; b += 10) {
-          g.fillStyle = '#404c55';
+          g.fillStyle = "#404c55";
           g.fillRect(a, b, 6, 7);
-          g.fillStyle = '#bac3c8';
+          g.fillStyle = "#bac3c8";
           g.fillRect(a, b + 6, 5, 1);
         }
-      g.fillStyle = '#53626b';
-      for (const a of [10, 241]) for (const b of [10, 241]) g.fillRect(a, b, 3, 3);
+      g.fillStyle = "#53626b";
+      for (const a of [10, 241])
+        for (const b of [10, 241]) g.fillRect(a, b, 3, 3);
     },
     256,
     256,
@@ -294,14 +312,16 @@ export function mountCell(canvas) {
     box(x + 0.44, 1.42, -3.413, 0.048, 0.31, 0.045, ink);
     box(x - 0.37, 2.44, -3.415, 0.25, 0.12, 0.04, graphite);
     box(x - 0.42, 2.44, -3.387, 0.044, 0.044, 0.014, 0x2bb29f);
-    for (let j = 0; j < 8; j++) box(x, 0.48 + j * 0.055, -3.423, 0.89, 0.019, 0.029, 0x87969c);
+    for (let j = 0; j < 8; j++)
+      box(x, 0.48 + j * 0.055, -3.423, 0.89, 0.019, 0.029, 0x87969c);
   }
   // Perforated return-air panels alternate with electrical service doors.
   for (const index of [1, 4, 7]) {
     const x = -4.8 + index * 1.35;
     cast(x, 1.77, -3.422, 0.92, 0.97, 0.035, graphite);
-    for (let j = 0; j < 12; j++) box(x, 1.35 + j * 0.076, -3.391, 0.86, 0.037, 0.039, metal);
-    plaque('FFU  /  0' + index, x, 2.49, -3.386, 0.55);
+    for (let j = 0; j < 12; j++)
+      box(x, 1.35 + j * 0.076, -3.391, 0.86, 0.037, 0.039, metal);
+    plaque("FFU  /  0" + index, x, 2.49, -3.386, 0.55);
   }
   for (const x of [-4.7, -0.9, 2.9]) {
     cast(x, 3.52, -4.53, 3.15, 0.12, 0.12, graphite);
@@ -311,42 +331,116 @@ export function mountCell(canvas) {
     const y = 2.88 + j * 0.22;
     pipe(v(-6.35, y, 2.7), v(-6.35, y, -4.18), 0.065, metal);
     pipe(v(-6.35, y, -4.18), v(5.9, y, -4.18), 0.065, metal);
-    for (const x of [-4, -1, 2, 5]) pipe(v(x, y, -4.18), v(x + 0.1, y, -4.18), 0.094, graphite);
+    for (const x of [-4, -1, 2, 5])
+      pipe(v(x, y, -4.18), v(x + 0.1, y, -4.18), 0.094, graphite);
     pipe(v(-6.35, y, 2.7), v(-6.35, 0.22, 2.7), 0.062, metal);
   }
-  for (const x of [-5.72, 5.58]) box(x, 0.012, 0.65, 0.045, 0.02, 7.1, 0xe1b64e);
+  for (const x of [-5.72, 5.58])
+    box(x, 0.012, 0.65, 0.045, 0.02, 7.1, 0xe1b64e);
   box(-0.07, 0.012, 4.18, 11.35, 0.02, 0.045, 0xe1b64e);
   // Supply cabinet: filter fins, service joints and a pressure dial face the aisle.
   box(-5.68, 1.3, -1.45, 0.7, 2.58, 1.52, white);
-  for (let j = 0; j < 14; j++) box(-5.32, 1.46 + j * 0.047, -1.42, 0.025, 0.018, 1.13, graphite);
+  for (let j = 0; j < 14; j++)
+    box(-5.32, 1.46 + j * 0.047, -1.42, 0.025, 0.018, 1.13, graphite);
   for (const z of [-2.84, -1.08, 0.69]) {
     box(-6.43, 2.95, z, 0.34, 0.1, 0.14, graphite);
     pipe(v(-6.34, 2.88, z), v(-5.72, 2.88, z), 0.065, metal);
     pipe(v(-5.72, 2.88, z), v(-5.72, 2.55, z), 0.065, metal);
   }
-  // Load port with a translucent-looking, slotted cassette and incoming carrier.
-  cast(-3, 0.57, -0.3, 2.15, 1.1, 1.85, white);
-  box(-3, 1.16, -0.3, 2.28, 0.12, 1.98, graphite);
-  box(-3, 0.6, 0.64, 1.98, 0.85, 0.04, 0xbdc8ca);
-  plaque('LOAD  /  01', -3, 0.83, 0.678, 1.32);
-  box(-3, 1.78, -0.79, 1.62, 1.07, 0.15, ink);
-  for (const x of [-3.8, -2.2]) box(x, 1.72, -0.43, 0.1, 1, 0.85, 0x738d9a);
-  for (let j = 0; j < 6; j++) box(-3, 1.32 + j * 0.135, -0.45, 1.6, 0.035, 0.7, metal);
-  // Carrier magazine. The dark cassette mouth reveals each horizontal tray.
-  cast(-3, 2.28, -0.48, 1.76, 0.13, 0.93, graphite);
-  for (const x of [-3.78, -2.22]) cast(x, 1.78, 0.025, 0.1, 1.1, 0.12, graphite);
-  for (let j = 0; j < 6; j++) {
-    box(-3, 1.339 + j * 0.135, -0.095, 1.44, 0.016, 0.024, 0x8aa8ad);
-    box(-3.6, 1.339 + j * 0.135, -0.073, 0.12, 0.018, 0.011, orange);
+  // OHT carrier and sealed FOUP. Coordinates use the FOUP bottom as the origin.
+  const oht = new T.Group(),
+    foup = new T.Group(),
+    door = new T.Group(),
+    gripper = new T.Group();
+  scene.add(oht, foup, gripper);
+  foup.add(door);
+  for (const z of [-1.82, -0.78]) {
+    cast(0, 5.22, z, 13.2, 0.21, 0.16, metal);
+    box(0, 5.09, z, 13.1, 0.055, 0.08, graphite);
+    for (const x of [-5.6, -1.7, 2.2, 5.6])
+      box(x, 5.68, z, 0.075, 0.8, 0.075, metal);
   }
-  for (const x of [-3.54, -2.46]) {
-    box(x, 1.24, 0.42, 0.1, 0.038, 0.75, metal);
-    cylinder(x, 1.277, 0.69, 0.045, 0.055, ink);
+  cast(0, 0, 0, 1.82, 0.62, 1.66, white, oht);
+  cast(0, -0.27, 0, 1.55, 0.17, 1.5, graphite, oht);
+  for (const x of [-0.65, 0.65]) {
+    cast(x, 0.28, 0, 0.25, 0.24, 1.35, graphite, oht);
+    for (const z of [-0.52, 0.52])
+      cylinder(x, 0.36, z, 0.115, 0.06, metal, oht);
   }
+  box(-0.65, -0.08, 0.843, 0.12, 0.055, 0.018, 0x2cbba0, oht);
+  const logoMap = new T.TextureLoader().load(brandImageUrl, () => {
+    if (width && height) draw();
+  });
+  logoMap.colorSpace = T.SRGBColorSpace;
+  logoMap.anisotropy = 4;
+  textures.push(logoMap);
+  function brand(parent, x, y, z, w) {
+    const badge = new T.Mesh(
+      new T.PlaneGeometry(w, (w * 250) / 454),
+      new T.MeshStandardMaterial({ map: logoMap, roughness: 0.4 }),
+    );
+    badge.position.set(x, y, z);
+    parent.add(badge);
+  }
+  brand(oht, 0, 0, 0.838, 0.88);
+  const straps = [];
+  for (const x of [-0.58, 0.58])
+    for (const z of [-1.76, -0.84]) {
+      const strap = box(0, 0, 0, 0.035, 1, 0.022, graphite, new T.Group());
+      scene.add(strap);
+      straps.push({ mesh: strap, x, z });
+    }
+  cast(0, 0, 0, 1.42, 0.1, 1.17, metal, gripper);
+  for (const x of [-0.3, 0.3])
+    cast(x, -0.09, 0, 0.06, 0.2, 0.3, graphite, gripper);
+  cast(0, 0.055, 0, 1.7, 0.11, 1.55, graphite, foup);
+  cast(0, 1.14, 0, 1.7, 0.14, 1.55, 0xd7dde0, foup);
+  cast(0, 1.26, 0, 0.55, 0.1, 0.49, graphite, foup);
+  const shellMat = new T.MeshPhysicalMaterial({
+    color: 0x8b6940,
+    roughness: 0.2,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  for (const [x, z, w, d] of [
+    [-0.79, 0, 0.08, 1.47],
+    [0.79, 0, 0.08, 1.47],
+    [0, -0.73, 1.64, 0.08],
+  ]) {
+    const panel = new T.Mesh(castGeo, shellMat);
+    panel.position.set(x, 0.59, z);
+    panel.scale.set(w, 1.08, d);
+    foup.add(panel);
+  }
+  for (let i = 0; i < 7; i++)
+    for (const x of [-0.68, 0.68])
+      box(x, 0.24 + i * 0.105, 0, 0.08, 0.02, 1.24, metal, foup);
+  for (const x of [-0.84, 0.84])
+    cast(x, 0.61, -0.05, 0.1, 0.67, 0.3, graphite, foup);
+  cast(0, 0.59, 0.77, 1.58, 1.08, 0.12, graphite, door);
+  cast(0, 0.59, 0.843, 1.3, 0.83, 0.03, 0xc6cfd0, door);
+  for (const x of [-0.48, 0.48])
+    cylinder(x, 0.57, 0.868, 0.055, 0.03, ink, door);
+  // Load port nest, clamps and retractable door support.
+  cast(-3, 0.57, -1.3, 2.15, 1.1, 1.85, white);
+  box(-3, 1.16, -1.3, 2.28, 0.12, 1.98, graphite);
+  box(-3, 0.6, -0.36, 1.98, 0.85, 0.04, 0xbdc8ca);
+  plaque("FOUP / LOAD PORT", -3, 0.83, -0.322, 1.55);
+  for (const x of [-3.78, -2.22]) cast(x, 1.27, -0.76, 0.12, 0.1, 0.27, metal);
+  // Front enclosure is a deliberate cutaway to expose the internal transfer robot.
+  for (const x of [-4.2, 2.47]) {
+    cast(x, 2.03, 1.93, 0.085, 2.1, 0.085, metal);
+    cast(x, 3.1, 0.55, 0.085, 0.085, 2.83, metal);
+  }
+  cast(-0.87, 3.1, 1.93, 6.76, 0.085, 0.085, metal);
+  plaque("EFEM / CUTAWAY", -0.9, 3.1, 1.98, 1.48);
   // Metrology gantry and linear transfer bed.
   cast(1.13, 0.54, -0.22, 2.82, 1.07, 2.05, white);
   box(1.13, 1.12, -0.22, 2.92, 0.16, 2.18, graphite);
-  plaque('METROLOGY  /  02', 0.5, 0.63, 0.852, 0.91);
+  plaque("METROLOGY  /  02", 0.5, 0.63, 0.852, 0.91);
   for (const x of [-0.04, 2.28]) {
     box(x, 2.12, -0.87, 0.24, 1.91, 0.33, white);
     box(x, 2.13, -0.68, 0.085, 1.68, 0.026, metal);
@@ -367,7 +461,8 @@ export function mountCell(canvas) {
   cylinder(0, 2.411, 0.01, 0.14, 0.105, ink, head);
   cylinder(0, 2.35, 0.01, 0.122, 0.023, 0x78d7ce, head);
   cylinder(0, 2.332, 0.01, 0.084, 0.018, 0x234a5b, head);
-  for (const y of [2.96, 3.14]) pipe(v(-0.08, y, -0.56), v(2.31, y, -0.56), 0.025, metal);
+  for (const y of [2.96, 3.14])
+    pipe(v(-0.08, y, -0.56), v(2.31, y, -0.56), 0.025, metal);
   // Clear side shields leave the front transfer path open.
   const shield = new T.MeshStandardMaterial({
     color: 0xa7d8df,
@@ -383,73 +478,79 @@ export function mountCell(canvas) {
     pane.position.set(x, 2.24, -0.43);
     scene.add(pane);
     for (const z of [-0.92, 0.06]) box(x, 2.24, z, 0.068, 1.31, 0.06, metal);
-    for (const y of [1.595, 2.885]) box(x, y, -0.43, 0.07, 0.052, 1.03, graphite);
+    for (const y of [1.595, 2.885])
+      box(x, y, -0.43, 0.07, 0.052, 1.03, graphite);
   }
   // Black ceramic chuck, clamping points and the carrier's locating deck.
   cylinder(1.1, 1.221, 0.01, 0.54, 0.045, metal);
   cylinder(1.1, 1.251, 0.01, 0.49, 0.042, ink);
   cylinder(1.1, 1.278, 0.01, 0.405, 0.023, graphite);
   for (const dx of [-0.39, 0.39])
-    for (const dz of [-0.3, 0.3]) cylinder(1.1 + dx, 1.246, 0.01 + dz, 0.035, 0.029, metal);
-  for (const z of [-0.44, 0.48]) box(2.45, 1.23, z, 3.64, 0.1, 0.085, metal);
-  cast(3.98, 0.55, 0.03, 1.35, 1.1, 1.42, white);
-  box(3.98, 1.14, 0.03, 1.46, 0.13, 1.5, graphite);
-  plaque('OUT  /  03', 3.98, 0.78, 0.757, 1.09);
+    for (const dz of [-0.3, 0.3])
+      cylinder(1.1 + dx, 1.246, 0.01 + dz, 0.035, 0.029, metal);
+  cast(3.98, 0.8, 0.03, 1.35, 1.6, 1.42, white);
+  box(3.98, 1.64, 0.03, 1.46, 0.13, 1.5, graphite);
+  plaque("PROCESS GATE", 3.98, 1.28, 0.757, 1.09);
   // Feet, modular access doors, fasteners, and rail bearings.
   for (const x of [-3.85, -2.15, 0.02, 2.22, 3.44, 4.52]) {
-    for (const z of [-0.74, 0.53]) cylinder(x, 0.085, z, 0.115, 0.17, ink);
+    for (const z of x < -2 ? [-1.74, -0.47] : [-0.74, 0.53])
+      cylinder(x, 0.085, z, 0.115, 0.17, ink);
   }
   for (const x of [0.45, 1.78]) {
     box(x, 0.49, 0.82, 1.21, 0.79, 0.036, 0xc7cfd1);
     box(x + 0.39, 0.58, 0.848, 0.047, 0.23, 0.03, graphite);
     for (const dx of [-0.52, 0.52])
-      for (const y of [0.2, 0.79]) box(x + dx, y, 0.844, 0.033, 0.033, 0.012, graphite);
+      for (const y of [0.2, 0.79])
+        box(x + dx, y, 0.844, 0.033, 0.033, 0.012, graphite);
   }
-  for (const x of [2.72, 3.45])
-    for (const z of [-0.44, 0.48]) box(x, 1.17, z, 0.19, 0.19, 0.22, graphite);
-  // Slotted rail extrusion, grounded spans, and slotted output pallet.
-  for (const z of [-0.44, 0.48]) {
-    box(2.44, 1.16, z, 3.68, 0.12, 0.12, graphite);
-    box(2.44, 1.193, z + 0.064, 3.68, 0.014, 0.008, metal);
-  }
-  for (const x of [2.65, 3.03]) {
-    box(x, 1.12, 0.02, 0.1, 0.09, 1.04, metal);
-    for (const z of [-0.43, 0.47]) {
-      box(x, 0.57, z, 0.085, 1.09, 0.085, metal);
-      cast(x, 0.052, z, 0.19, 0.085, 0.18, ink);
-    }
-  }
-  cast(3.98, 1.235, 0.01, 0.89, 0.055, 0.78, metal);
-  for (const dx of [-0.27, -0.09, 0.09, 0.27]) box(3.98 + dx, 1.268, 0.01, 0.074, 0.018, 0.69, ink);
-  for (const dx of [-0.3, 0.3]) cylinder(3.98 + dx, 1.28, -0.32, 0.045, 0.06, graphite);
   // Instrument HMI and tower light.
   box(2.71, 1.66, -0.94, 0.08, 1.15, 0.09, metal);
   box(2.71, 2.02, -0.94, 0.73, 0.52, 0.1, ink);
   box(2.71, 2.02, -0.879, 0.61, 0.4, 0.012, 0x41677c);
   for (let i = 0; i < 4; i++)
-    box(2.65, 2.12 - i * 0.066, -0.868, 0.34 - i * 0.054, 0.015, 0.01, 0x94d5d4);
+    box(
+      2.65,
+      2.12 - i * 0.066,
+      -0.868,
+      0.34 - i * 0.054,
+      0.015,
+      0.01,
+      0x94d5d4,
+    );
   cylinder(-0.18, 3.32, -0.84, 0.075, 0.3, graphite);
   const indicators = new T.Group();
   scene.add(indicators);
-  const beacon = cylinder(-0.18, 3.52, -0.84, 0.082, 0.15, 0x35ba96, indicators);
+  const beacon = cylinder(
+    -0.18,
+    3.52,
+    -0.84,
+    0.082,
+    0.15,
+    0x35ba96,
+    indicators,
+  );
   cylinder(-0.18, 3.607, -0.84, 0.084, 0.026, ink);
   // Machine feet and local floor occlusion anchor the tooling in the room.
   const contactMap = texture(
     (g, w, h) => {
       const fade = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
-      fade.addColorStop(0, '#11212b9c');
-      fade.addColorStop(0.62, '#11212b52');
-      fade.addColorStop(1, '#11212b00');
+      fade.addColorStop(0, "#11212b9c");
+      fade.addColorStop(0.62, "#11212b52");
+      fade.addColorStop(1, "#11212b00");
       g.fillStyle = fade;
       g.fillRect(0, 0, w, h);
     },
     128,
     128,
   );
-  const shadow = new T.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false });
+  const shadow = new T.MeshBasicMaterial({
+    map: contactMap,
+    transparent: true,
+    depthWrite: false,
+  });
   for (const [x, z, w, d] of [
     [-1, 1.32, 2.15, 1.9],
-    [-3, -0.29, 3.65, 3.15],
+    [-3, -1.29, 3.65, 3.15],
     [1.13, -0.2, 4.4, 3.4],
     [3.98, 0.03, 2.5, 2.35],
   ]) {
@@ -468,15 +569,17 @@ export function mountCell(canvas) {
   cylinder(pivot.x, 1.63, pivot.z, 0.34, 0.26, white);
   for (const [y, r, h, col] of [
     [0.17, 0.65, 0.055, ink],
-    [0.57, 0.63, 0.047, metal],
+    [0.57, 0.641, 0.047, metal],
     [0.98, 0.34, 0.07, graphite],
     [1.51, 0.32, 0.05, graphite],
   ])
     cylinder(pivot.x, y, pivot.z, r, h, col);
+  brand(scene, pivot.x, 0.78, pivot.z + 0.478, 0.57);
   function armLink(length, radius, color) {
     const link = new T.Group();
     cast(0, 0, 0, radius * 2, 0.17, length, color, link);
-    for (const z of [-length / 2, length / 2]) cylinder(0, 0, z, radius, 0.17, color, link);
+    for (const z of [-length / 2, length / 2])
+      cylinder(0, 0, z, radius, 0.17, color, link);
     cast(0, 0.092, 0, radius * 1.14, 0.025, length * 0.72, graphite, link);
     arm.add(link);
     return link;
@@ -494,11 +597,15 @@ export function mountCell(canvas) {
   cylinder(0, 0, 0, 0.113, 0.18, ink, wrist);
   const quill = cylinder(0, 0, 0, 0.065, 1, metal, arm);
   cast(0, 0, 0.29, 0.45, 0.033, 0.1, graphite, fork);
-  for (const dx of [-0.165, 0.165]) cast(dx, 0, 0.065, 0.064, 0.029, 0.49, metal, fork);
+  for (const dx of [-0.165, 0.165])
+    cast(dx, 0, 0.065, 0.064, 0.029, 0.49, metal, fork);
   // Curved service hoses bend at the joints and terminate at threaded couplings.
   function hose(points, radius, color, parent = scene) {
     const path = new T.CatmullRomCurve3(points.map((p) => v(...p)));
-    const mesh = new T.Mesh(new T.TubeGeometry(path, 40, radius, 10, false), material(color));
+    const mesh = new T.Mesh(
+      new T.TubeGeometry(path, 40, radius, 10, false),
+      material(color),
+    );
     mesh.castShadow = true;
     parent.add(mesh);
     return mesh;
@@ -593,27 +700,40 @@ export function mountCell(canvas) {
     );
   }
   const lightMaterial = new T.MeshStandardMaterial({
-    color: 0xc6fff2,
-    emissive: 0x96ffdf,
-    emissiveIntensity: 2.3,
+    color: 0xe7f2ff,
+    emissive: 0xd6e4ee,
+    emissiveIntensity: 0.7,
   });
-  const lamp = new T.Mesh(new T.TorusGeometry(0.111, 0.009, 12, 64), lightMaterial);
+  const lamp = new T.Mesh(
+    new T.TorusGeometry(0.111, 0.009, 12, 64),
+    lightMaterial,
+  );
   lamp.rotation.x = Math.PI / 2;
   lamp.position.set(0, 2.33, 0.01);
   head.add(lamp);
-  const workLight = new T.PointLight(0xa6ffe9, 0.35, 1.5, 2);
+  const workLight = new T.PointLight(0xe7f2ff, 0.2, 1.5, 2);
   workLight.position.set(0, 2.22, 0.01);
   head.add(workLight);
   // Horizontal camera module with a copper heat sink and slotted rear casting.
   cast(0.29, 2.98, -0.3, 0.16, 0.28, 0.55, ink, head);
-  for (let i = 0; i < 9; i++) box(0.38, 2.99, -0.53 + i * 0.055, 0.075, 0.24, 0.018, metal, head);
+  for (let i = 0; i < 9; i++)
+    box(0.38, 2.99, -0.53 + i * 0.055, 0.075, 0.24, 0.018, metal, head);
   for (const x of [-0.24, 0.24])
-    for (const z of [-0.68, -0.08]) cylinder(x, 3.132, z, 0.025, 0.025, graphite, head);
+    for (const z of [-0.68, -0.08])
+      cylinder(x, 3.132, z, 0.025, 0.025, graphite, head);
   // Work surface has concentric vacuum channels and radial registration marks.
-  for (const radius of [0.31, 0.36, 0.435, 0.49]) ring(1.1, 1.285, 0.01, radius, metal);
+  for (const radius of [0.31, 0.36, 0.435, 0.49])
+    ring(1.1, 1.285, 0.01, radius, metal);
   for (let i = 0; i < 12; i++) {
     const angle = (i * Math.PI) / 6;
-    cylinder(1.1 + 0.47 * Math.cos(angle), 1.296, 0.01 + 0.47 * Math.sin(angle), 0.016, 0.012, ink);
+    cylinder(
+      1.1 + 0.47 * Math.cos(angle),
+      1.296,
+      0.01 + 0.47 * Math.sin(angle),
+      0.016,
+      0.012,
+      ink,
+    );
   }
   for (const x of [-0.02, 2.28]) {
     cast(x, 2.1, -0.87, 0.31, 1.85, 0.37, white);
@@ -628,17 +748,26 @@ export function mountCell(canvas) {
     [1.13, 2.7],
     [3.98, 1.23],
   ]) {
-    cast(x, 0.16, 0.73, w, 0.13, 0.1, ink);
-    box(x, 0.25, 0.79, w * 0.97, 0.027, 0.04, metal);
+    cast(x, 0.16, x < -2 ? -0.27 : 0.73, w, 0.13, 0.1, ink);
+    box(x, 0.25, x < -2 ? -0.21 : 0.79, w * 0.97, 0.027, 0.04, metal);
     for (let i = 0; i < 10; i++)
-      box(x - w * 0.38 + i * w * 0.083, 0.32, 0.849, w * 0.046, 0.037, 0.008, graphite);
+      box(
+        x - w * 0.38 + i * w * 0.083,
+        0.32,
+        x < -2 ? -0.151 : 0.849,
+        w * 0.046,
+        0.037,
+        0.008,
+        graphite,
+      );
   }
   // Suspended supply plenums establish depth behind the inspection station.
   for (const x of [-3.9, 0.1, 4.1]) {
     cast(x, 3.58, -2.85, 3.35, 0.28, 0.96, white);
     for (let i = 0; i < 16; i++)
       box(x - 1.42 + i * 0.19, 3.427, -2.85, 0.06, 0.025, 0.83, graphite);
-    for (const dx of [-1.3, 1.3]) pipe(v(x + dx, 3.72, -3.1), v(x + dx, 3.95, -3.1), 0.025, metal);
+    for (const dx of [-1.3, 1.3])
+      pipe(v(x + dx, 3.72, -3.1), v(x + dx, 3.95, -3.1), 0.025, metal);
     const lamp = new T.Mesh(
       new T.BoxGeometry(3.0, 0.032, 0.057),
       new T.MeshStandardMaterial({
@@ -652,76 +781,59 @@ export function mountCell(canvas) {
   }
   const chip = new T.Group();
   scene.add(chip);
-  box(0, 0, 0, 0.64, 0.08, 0.64, 0x355449, chip);
-  for (let i = 0; i < 4; i++) {
-    cast(0, 0.07 + i * 0.064, 0, 0.52, 0.055, 0.52, 0x394b66, chip);
-    for (const z of [-0.259, 0.259])
-      box(0, 0.047 + i * 0.064, z, 0.5, 0.007, 0.006, 0xb4a17b, chip);
-    for (const x of [-0.259, 0.259])
-      box(x, 0.047 + i * 0.064, 0, 0.006, 0.007, 0.5, 0xb4a17b, chip);
-    box(0, 0.085 + i * 0.064, 0.261, 0.49, 0.014, 0.006, 0xe0b46d, chip);
-  }
-  // Share the die-face artwork with the exploded view.
-  const dieMap = new T.CanvasTexture(siliconTexture(false));
-  dieMap.colorSpace = T.SRGBColorSpace;
-  dieMap.anisotropy = 4;
-  textures.push(dieMap);
+  cylinder(0, 0, 0, 0.64, 0.016, 0x6f83a5, chip);
+  const waferMap = texture(
+    (g, w, h) => {
+      g.fillStyle = "#1d2941";
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < 12; y++)
+        for (let x = 0; x < 12; x++) {
+          const px = (x * w) / 12,
+            py = (y * h) / 12;
+          g.fillStyle = (x + y) % 3 === 0 ? "#647eaa" : "#374e77";
+          g.fillRect(px + 2, py + 2, w / 12 - 4, h / 12 - 4);
+          g.strokeStyle = "#a4acb9";
+          g.lineWidth = 1;
+          g.strokeRect(px + 6, py + 6, w / 12 - 12, h / 12 - 12);
+          g.fillStyle = "#d8b77f";
+          for (let k = 0; k < 4; k++) g.fillRect(px + 9 + k * 5, py + 9, 2, 8);
+        }
+    },
+    768,
+    768,
+  );
   const face = new T.Mesh(
-    new T.PlaneGeometry(0.515, 0.515),
+    new T.CircleGeometry(0.635, 96),
     new T.MeshPhysicalMaterial({
-      map: dieMap,
-      roughness: 0.22,
-      metalness: 0.65,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.15,
-      iridescence: 0.32,
+      map: waferMap,
+      metalness: 0.85,
+      roughness: 0.19,
+      clearcoat: 0.85,
+      iridescence: 0.6,
+      iridescenceIOR: 1.4,
     }),
   );
   face.rotation.x = -Math.PI / 2;
-  face.position.y = 0.29;
+  face.position.y = 0.009;
   chip.add(face);
-  const fanGeometry = new T.BufferGeometry();
-  fanGeometry.setAttribute(
-    'position',
-    new T.Float32BufferAttribute([0, 2.32, 0.01, 0, 1.623, -0.275, 0, 1.623, 0.295], 3),
-  );
-  // Exposed copper pads along the substrate rim are visible in the package camera.
-  const pads = new T.InstancedMesh(boxGeo, material(0xd5a263), 48);
-  for (let i = 0; i < 12; i++) {
-    const along = -0.259 + i * 0.047;
-    [
-      [along, 0.291],
-      [along, -0.291],
-      [0.291, along],
-      [-0.291, along],
-    ].forEach(([x, z], edge) => {
-      unit.position.set(x, 0.043, z);
-      unit.scale.set(0.021, 0.007, 0.021);
-      unit.quaternion.identity();
-      unit.updateMatrix();
-      pads.setMatrixAt(i * 4 + edge, unit.matrix);
-    });
-  }
-  chip.add(pads);
-  const beam = new T.Mesh(
-    fanGeometry,
-    new T.MeshBasicMaterial({
-      color: 0x4df6dc,
+  // A small edge notch and ROI identify the wafer and selected inspection site.
+  box(0, 0.013, 0.631, 0.044, 0.005, 0.032, ink, chip);
+  const roi = new T.LineSegments(
+    new T.EdgesGeometry(new T.BoxGeometry(0.16, 0.002, 0.16)),
+    new T.LineBasicMaterial({
+      color: 0x83e0d1,
       transparent: true,
-      opacity: 0.24,
-      side: T.DoubleSide,
-      depthWrite: false,
+      opacity: 0.9,
     }),
   );
-  head.add(beam);
-  const slice = new T.Mesh(
-    new T.BoxGeometry(0.013, 0.005, 0.56),
-    new T.MeshBasicMaterial({ color: 0x8affed }),
-  );
-  slice.position.set(0, 1.623, 0.01);
-  head.add(slice);
+  roi.position.set(0, 0.018, 0);
+  chip.add(roi);
   for (const { geometry, color, matrices } of batches.values()) {
-    const mesh = new T.InstancedMesh(geometry, material(color), matrices.length);
+    const mesh = new T.InstancedMesh(
+      geometry,
+      material(color),
+      matrices.length,
+    );
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
@@ -739,28 +851,33 @@ export function mountCell(canvas) {
     runFrame = 0,
     started = 0,
     active = false;
-  let kind = 'read',
+  let duration = 2400,
+    offset = 0;
+  let kind = "read",
     first = true,
     committed = false,
     warning = false,
     width = 0,
     height = 0;
-  const tag = canvas.parentElement.querySelector('[data-cell-tag]');
-  const scope = canvas.parentElement.querySelector('[data-scope]');
-  const macroCamera = new T.OrthographicCamera(-0.74, 0.74, 0.43, -0.43, 0.05, 15);
-  let measurement = '',
+  const tag = canvas.parentElement.querySelector("[data-cell-tag]");
+  const scope = canvas.parentElement.querySelector("[data-scope]");
+  const ir = scope.querySelector("canvas");
+  const irContext = ir.getContext("2d");
+  let offsetUm = 0;
+  let measurement = "",
     released = false;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function cameraView() {
     if (!width || !height) return;
     camera.aspect = width / height;
-    const target = v(-0.15, 1.2, -0.6).lerp(v(1.1, 1.85, -0.05), viewAmount);
+    const target = v(-0.15, 2.35, -0.6).lerp(v(0.15, 1.95, 0.25), viewAmount);
     const span = T.MathUtils.lerp(
-      Math.max(6.9, 14.8 / camera.aspect),
-      Math.max(2.7, 4.6 / camera.aspect),
+      Math.max(8.5, 15.2 / camera.aspect),
+      Math.max(3.7, 6.9 / camera.aspect),
       viewAmount,
     );
-    const distance = span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+    const distance =
+      span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     camera.position
       .copy(target)
       .add(
@@ -773,10 +890,13 @@ export function mountCell(canvas) {
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    focus.uniforms.focusDistance.value = -v(1.1, 1.53, 0.01).applyMatrix4(camera.matrixWorldInverse)
-      .z;
+    focus.uniforms.focusDistance.value = -v(1.1, 1.53, 0.01).applyMatrix4(
+      camera.matrixWorldInverse,
+    ).z;
     focus.uniforms.focusAmount.value = viewAmount;
-    occlusion.ssaoMaterial.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+    occlusion.ssaoMaterial.uniforms.cameraProjectionMatrix.value.copy(
+      camera.projectionMatrix,
+    );
     occlusion.ssaoMaterial.uniforms.cameraInverseProjectionMatrix.value.copy(
       camera.projectionMatrixInverse,
     );
@@ -784,87 +904,194 @@ export function mountCell(canvas) {
   function aim(link, a, b) {
     link.position.copy(a).lerp(b, 0.5);
 
-    link.quaternion.setFromUnitVectors(v(0, 0, 1), b.clone().sub(a).normalize());
+    link.quaternion.setFromUnitVectors(
+      v(0, 0, 1),
+      b.clone().sub(a).normalize(),
+    );
   }
   function draw() {
-    if (canvas.parentElement.dataset.mode !== 'cell') return;
+    if (canvas.parentElement.dataset.mode !== "cell") return;
     const ease = (t) => {
       t = Math.min(1, Math.max(0, t));
       return t * t * (3 - 2 * t);
     };
-    const loading = first && kind === 'read';
-    const travel = ease((phase - 0.14) / 0.47),
-      retract = ease((phase - 0.72) / 0.22);
-    const x = loading
-      ? -3 + 4.1 * travel
-      : committed
-        ? 1.1 + 2.88 * (kind === 'commit' ? ease(phase) : 1)
-        : 1.1;
-    const z = loading ? 0.53 - 0.52 * travel + 0.31 * Math.sin(Math.PI * travel) : 0.01;
-    const lift = loading ? 0.26 * (ease(phase / 0.14) - ease((phase - 0.61) / 0.11)) : 0;
-    chip.position.set(x, 1.33 + lift, z);
-    // Wrist is behind the substrate; only the thin fork tines enter below it.
-    const wristX = loading ? x * (1 - retract) - 1.38 * retract : -1.38;
-    const wristZ = loading ? (z + 0.29) * (1 - retract) + 1.88 * retract : 1.88;
+    const p = ease(phase);
+    let ohtX = 3.8,
+      foupY = 1.24,
+      foupX = -3,
+      gripY = 4.46,
+      doorOpen = 1;
+    if (kind === "transport") {
+      ohtX = 5.6 - 8.6 * p;
+      foupX = ohtX;
+      foupY = 3.11;
+      gripY = 4.46;
+      doorOpen = 0;
+    }
+    if (kind === "dock") {
+      const down = ease(phase / 0.5),
+        up = ease((phase - 0.5) / 0.25),
+        park = ease((phase - 0.75) / 0.25);
+      foupY = 3.11 - 1.87 * down;
+      ohtX = -3 + 6.8 * park;
+      gripY = 4.46 - 1.87 * down + 1.87 * up;
+      doorOpen = ease((phase - 0.73) / 0.27);
+    }
+    if (kind === "return") doorOpen = 1 - ease((phase - 0.86) / 0.14);
+    if (kind === "collect") {
+      ohtX = 3.8 - 6.8 * ease(phase / 0.3);
+      gripY =
+        4.46 -
+        1.87 * ease((phase - 0.3) / 0.3) +
+        1.87 * ease((phase - 0.6) / 0.4);
+      foupY = 1.24 + 1.87 * ease((phase - 0.6) / 0.4);
+      doorOpen = 0;
+    }
+    if (kind === "depart") {
+      ohtX = -3 + 8.6 * p;
+      foupX = ohtX;
+      foupY = 3.11;
+      gripY = 4.46;
+      doorOpen = 0;
+    }
+    oht.position.set(ohtX, 4.9, -1.3);
+    foup.position.set(foupX, foupY, -1.3);
+    gripper.position.set(ohtX, gripY, -1.3);
+    for (const { mesh, x, z } of straps) {
+      mesh.position.set(ohtX + x, (4.58 + gripY) / 2, z);
+      mesh.scale.y = Math.max(0.01, 4.58 - gripY);
+    }
+    door.position.set(
+      0,
+      -1.14 * ease((doorOpen - 0.25) / 0.75),
+      0.18 * ease(doorOpen / 0.25),
+    );
+    let x = 1.1,
+      z = 0.01,
+      y = 1.311,
+      wristX = -1.38,
+      wristZ = 1.88,
+      forkY = 1.25;
+    const handling = kind === "extract" || kind === "return";
+    if (["transport", "dock", "collect", "depart"].includes(kind)) {
+      x = foupX;
+      z = -1.3;
+      y = foupY + 0.31;
+    }
+    if (handling) {
+      // Reverse the same collision-clearing path to return to the original FOUP slot.
+      const t = kind === "extract" ? phase : Math.max(0, 1 - phase / 0.86);
+      const slide = ease(t / 0.24),
+        swing = ease((t - 0.24) / 0.5),
+        lower = ease((t - 0.74) / 0.1),
+        retract = ease((t - 0.84) / 0.16);
+      x = -3 + 4.1 * swing;
+      z = -1.3 + 1.5 * slide - 0.19 * swing;
+      y = 1.55 + 0.14 * Math.sin(Math.PI * swing) - 0.239 * lower;
+      wristX = x * (1 - retract) - 1.38 * retract;
+      wristZ = (z + 0.29) * (1 - retract) + 1.88 * retract;
+      forkY = (y - 0.035) * (1 - retract) + 1.25 * retract;
+    }
+    chip.position.set(x, y, z);
+    const lift = y - 1.311;
     const dx = wristX - pivot.x,
       dz = wristZ - pivot.z,
       dist = Math.hypot(dx, dz);
-    const angle = Math.atan2(dz, dx) + Math.acos(Math.min(1, dist / (2 * reach)));
-    const mid = v(pivot.x + reach * Math.cos(angle), pivot.y, pivot.z + reach * Math.sin(angle));
+    const angle =
+      Math.atan2(dz, dx) + Math.acos(Math.min(1, dist / (2 * reach)));
+    const mid = v(
+      pivot.x + reach * Math.cos(angle),
+      pivot.y,
+      pivot.z + reach * Math.sin(angle),
+    );
     const tip = v(wristX, pivot.y - 0.13, wristZ);
     aim(linkA, pivot, mid);
     aim(linkB, mid.clone().add(v(0, -0.13, 0)), tip);
     elbow.position.copy(mid);
     wrist.position.copy(tip);
-    fork.position.set(wristX, 1.272 + lift, wristZ - 0.29);
+    fork.position.set(wristX, forkY, wristZ - 0.29);
     quill.position.set(wristX, (tip.y + fork.position.y) / 2, wristZ);
     quill.scale.y = tip.y - fork.position.y;
-    const scanning =
-      !committed && (kind === 'revision' || (kind === 'read' && (!loading || phase > 0.92)));
-    beam.visible = slice.visible = scanning;
-    const sweep = loading ? ease((phase - 0.92) / 0.08) : ease(phase);
-    head.position.x = 1.1 + (scanning ? 0.245 * Math.sin((sweep * 2 - 1) * Math.PI) : 0);
+    const scanning = kind === "scan" || kind === "revision";
+    roi.visible = ![
+      "transport",
+      "dock",
+      "extract",
+      "return",
+      "collect",
+      "depart",
+    ].includes(kind);
+    head.position.x = 1.1 + (scanning ? 0.31 * Math.sin(p * Math.PI * 2) : 0);
     camera.updateMatrixWorld();
     const loc = v(x, 1.75 + lift, z).project(camera);
-    tag.style.left = Math.max(8, Math.min(width - 148, ((loc.x + 1) * width) / 2 + 12)) + 'px';
-    tag.style.top = Math.max(43, Math.min(height - 52, ((1 - loc.y) * height) / 2 - 35)) + 'px';
-    tag.textContent = released ? '출하 반영' : measurement;
+    tag.style.left =
+      Math.max(8, Math.min(width - 148, ((loc.x + 1) * width) / 2 + 12)) + "px";
+    tag.style.top =
+      Math.max(43, Math.min(height - 52, ((1 - loc.y) * height) / 2 - 35)) +
+      "px";
+    tag.textContent = ["transport", "dock", "collect", "depart"].includes(kind)
+      ? "FOUP · LOT HBM"
+      : measurement;
     tag.dataset.warn = String(warning);
     renderer.setViewport(0, 0, width, height);
     renderer.shadowMap.needsUpdate = shadowsDirty || (active && phase < 1);
     shadowsDirty = false;
     composer.render();
-    // A second camera uses the very same chip transform, including during pickup.
-    scope.hidden = width < 550 || zoom > 1 || canvas.parentElement.dataset.mode !== 'cell';
+    scope.hidden =
+      width < 550 ||
+      !roi.visible ||
+      canvas.parentElement.dataset.mode !== "cell";
     if (!scope.hidden) {
-      const w = scope.clientWidth,
-        h = scope.clientHeight;
-      const left = scope.offsetLeft + scope.clientLeft,
-        bottom = height - scope.offsetTop - scope.clientTop - h;
-      macroCamera.left = (-0.44 * w) / h;
-      macroCamera.right = -macroCamera.left;
-      macroCamera.position.copy(chip.position).add(v(1.2, 0.92, 1.65));
-      macroCamera.lookAt(x, chip.position.y + 0.17, z);
-      macroCamera.updateProjectionMatrix();
-      renderer.setScissor(left, bottom, w, h);
-      renderer.setViewport(left, bottom, w, h);
-      renderer.setScissorTest(true);
-      const autoClear = renderer.autoClear;
-      renderer.autoClear = true;
-      renderer.render(scene, macroCamera);
-      renderer.autoClear = autoClear;
-      renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, width, height);
+      const g = irContext,
+        w = ir.width,
+        h = ir.height;
+      const bg = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+      bg.addColorStop(0, "#646b70");
+      bg.addColorStop(1, "#171d24");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      const delta = offsetUm * 5;
+      for (const [shift, color] of [
+        [0, "#e3ebef"],
+        [delta, "#a8b4bc"],
+      ]) {
+        g.strokeStyle = color;
+        g.lineWidth = 3;
+        g.strokeRect(w / 2 - 32 + shift, h / 2 - 24, 64, 48);
+        for (const sign of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(w / 2 + sign * 55 + shift, h / 2 - 12);
+          g.lineTo(w / 2 + sign * 55 + shift, h / 2 + 12);
+          g.stroke();
+        }
+      }
+      g.strokeStyle = warning ? "#ffbd79" : "#85dcca";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(w / 2, 30);
+      g.lineTo(w / 2, h - 14);
+      g.moveTo(20, h / 2);
+      g.lineTo(w - 20, h / 2);
+      g.stroke();
+      g.fillStyle = "#d5e7eb";
+      g.font = "11px monospace";
+      g.fillText(measurement, 10, h - 8);
+      if (scanning) {
+        g.fillStyle = "#b3e7e533";
+        g.fillRect(8 + p * (w - 16), 25, 2, h - 40);
+      }
     }
   }
+
   function frame(t) {
-    if (active) phase = Math.min(1, (t - started) / 2400);
+    if (active) phase = Math.min(1, (t - started + offset) / duration);
     const progress = Math.min(1, Math.max(0, (t - viewStarted) / 800));
     const ease = progress * progress * (3 - 2 * progress);
     viewAmount = T.MathUtils.lerp(viewFrom, viewDestination, ease);
     cameraView();
     draw();
-    if ((active && phase < 1) || progress < 1) runFrame = requestAnimationFrame(frame);
+    if ((active && phase < 1) || progress < 1)
+      runFrame = requestAnimationFrame(frame);
   }
   const resize = new ResizeObserver(() => {
     width = canvas.clientWidth;
@@ -874,7 +1101,10 @@ export function mountCell(canvas) {
     cameraView();
     composer.setSize(width, height);
     const pixelRatio = renderer.getPixelRatio();
-    occlusion.setSize(Math.ceil((width * pixelRatio) / 2), Math.ceil((height * pixelRatio) / 2));
+    occlusion.setSize(
+      Math.ceil((width * pixelRatio) / 2),
+      Math.ceil((height * pixelRatio) / 2),
+    );
     focus.uniforms.resolution.value.set(
       width * renderer.getPixelRatio(),
       height * renderer.getPixelRatio(),
@@ -913,7 +1143,7 @@ export function mountCell(canvas) {
       shift(...delta);
     }
   };
-  const zoomButton = canvas.parentElement.querySelector('[data-cell-zoom]');
+  const zoomButton = canvas.parentElement.querySelector("[data-cell-zoom]");
   zoomButton.onclick = () => {
     zoom = zoom === 1 ? 1.45 : 1;
     viewFrom = viewAmount;
@@ -922,25 +1152,42 @@ export function mountCell(canvas) {
     cancelAnimationFrame(runFrame);
     if (reduced.matches) viewAmount = viewDestination;
     else runFrame = requestAnimationFrame(frame);
-    zoomButton.textContent = zoom > 1 ? '전경으로' : '장비 확대';
-    zoomButton.setAttribute('aria-pressed', String(zoom > 1));
+    zoomButton.textContent = zoom > 1 ? "전경으로" : "장비 확대";
+    zoomButton.setAttribute("aria-pressed", String(zoom > 1));
     cameraView();
     draw();
   };
   return {
-    update(event, sheet, isFirst, playing, sample = 'D3') {
+    update(event, sheet, isFirst, playing, sample = "D3", elapsed = 0) {
       cancelAnimationFrame(runFrame);
       kind = event.kind;
+      duration = event.duration || 2400;
+      offset = elapsed;
       shadowsDirty = true;
       first = isFirst;
       warning = !!sheet?.reasons?.length;
       beacon.material = material(warning ? orange : 0x35ba96);
-      committed = kind === 'commit' || event.release_state === 'RELEASED';
+      committed = kind === "commit" || event.release_state === "RELEASED";
       released = committed;
       const row = sheet?.rows?.[sample];
-      measurement = sheet ? sample + ' · ' + (row ? row.offset_um + ' µm' : '미도착') : '원장 대기';
-      active = playing && !reduced.matches;
-      phase = active ? 0 : 1;
+      offsetUm = row?.offset_um || 0;
+      measurement = sheet
+        ? sample + " · " + (row ? row.offset_um + " µm" : "미도착")
+        : "IR 검사 · 측정 대기";
+      active =
+        playing &&
+        !reduced.matches &&
+        [
+          "transport",
+          "dock",
+          "extract",
+          "scan",
+          "revision",
+          "return",
+          "collect",
+          "depart",
+        ].includes(kind);
+      phase = active ? Math.min(1, elapsed / duration) : 1;
       started = performance.now();
       if (width && height) draw();
       if (active || Math.abs(viewAmount - viewDestination) > 0.001)
