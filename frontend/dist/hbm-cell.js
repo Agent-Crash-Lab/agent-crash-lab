@@ -1,5 +1,6 @@
 // Compact cleanroom inspection cell. Repeated hardware shares instanced geometry.
 import * as T from "./vendor/three.module.js";
+import { waferTransferPose } from "./hbm-flow.js";
 import { brandImageUrl } from "./hbm-brand.js";
 import { RenderPass } from "./vendor/post/postprocessing/RenderPass.js";
 import { EffectComposer } from "./vendor/post/postprocessing/EffectComposer.js";
@@ -596,9 +597,9 @@ export function mountCell(canvas) {
   cylinder(0, 0.199, 0, 0.058, 0.019, metal, elbow);
   cylinder(0, 0, 0, 0.113, 0.18, ink, wrist);
   const quill = cylinder(0, 0, 0, 0.065, 1, metal, arm);
-  cast(0, 0, 0.29, 0.45, 0.033, 0.1, graphite, fork);
+  cast(0, 0, 0.8, 0.45, 0.033, 0.1, graphite, fork);
   for (const dx of [-0.165, 0.165])
-    cast(dx, 0, 0.065, 0.064, 0.029, 0.49, metal, fork);
+    cast(dx, 0, 0.3, 0.064, 0.029, 1.0, metal, fork);
   // Curved service hoses bend at the joints and terminate at threaded couplings.
   function hose(points, radius, color, parent = scene) {
     const path = new T.CatmullRomCurve3(points.map((p) => v(...p)));
@@ -969,7 +970,7 @@ export function mountCell(canvas) {
     let x = 1.1,
       z = 0.01,
       y = 1.311,
-      wristX = -1.38,
+      wristX = -1.8,
       wristZ = 1.88,
       forkY = 1.25;
     const handling = kind === "extract" || kind === "return";
@@ -979,18 +980,10 @@ export function mountCell(canvas) {
       y = foupY + 0.31;
     }
     if (handling) {
-      // Reverse the same collision-clearing path to return to the original FOUP slot.
-      const t = kind === "extract" ? phase : Math.max(0, 1 - phase / 0.86);
-      const slide = ease(t / 0.24),
-        swing = ease((t - 0.24) / 0.5),
-        lower = ease((t - 0.74) / 0.1),
-        retract = ease((t - 0.84) / 0.16);
-      x = -3 + 4.1 * swing;
-      z = -1.3 + 1.5 * slide - 0.19 * swing;
-      y = 1.55 + 0.14 * Math.sin(Math.PI * swing) - 0.239 * lower;
-      wristX = x * (1 - retract) - 1.38 * retract;
-      wristZ = (z + 0.29) * (1 - retract) + 1.88 * retract;
-      forkY = (y - 0.035) * (1 - retract) + 1.25 * retract;
+      ({ x, y, z, wristX, wristZ, forkY } = waferTransferPose(
+        phase,
+        kind === "return",
+      ));
     }
     chip.position.set(x, y, z);
     const lift = y - 1.311;
@@ -1009,7 +1002,7 @@ export function mountCell(canvas) {
     aim(linkB, mid.clone().add(v(0, -0.13, 0)), tip);
     elbow.position.copy(mid);
     wrist.position.copy(tip);
-    fork.position.set(wristX, forkY, wristZ - 0.29);
+    fork.position.set(wristX, forkY, wristZ - 0.8);
     quill.position.set(wristX, (tip.y + fork.position.y) / 2, wristZ);
     quill.scale.y = tip.y - fork.position.y;
     const scanning = kind === "scan" || kind === "revision";

@@ -97,3 +97,29 @@ export function hbmDescription(event, record) {
       return `${event.release_state === "RELEASED" ? "진행 허가" : "진행 보류"} · Agent 최종 조회 ${record.last_read ? "v" + record.last_read : "없음"} · ${event.release_state === "RELEASED" ? "FOUP 회수 가능" : "웨이퍼는 검사 척에서 대기"}`;
   }
 }
+
+// World-space transfer path. The wrist stays beyond the wafer rim; only the
+// thin fork enters underneath. Both extraction and return use the same path.
+export function waferTransferPose(phase, returning = false) {
+  const ease = (value) => {
+    const t = Math.min(1, Math.max(0, value));
+    return t * t * (3 - 2 * t);
+  };
+  const t = returning ? Math.max(0, 1 - phase / 0.86) : phase;
+  const slide = ease(t / 0.24),
+    swing = ease((t - 0.24) / 0.5),
+    lower = ease((t - 0.74) / 0.1),
+    retract = ease((t - 0.84) / 0.16);
+  const x = -3 + 4.1 * swing,
+    z = -1.3 + 1.5 * slide - 0.19 * swing,
+    y = 1.55 + 0.11 * Math.sin(Math.PI * swing) - 0.239 * lower;
+  return {
+    x,
+    y,
+    z,
+    retract,
+    wristX: x * (1 - retract) - 1.8 * retract,
+    wristZ: (z + 0.8) * (1 - retract) + 1.88 * retract,
+    forkY: (y - 0.035) * (1 - retract) + 1.25 * retract,
+  };
+}

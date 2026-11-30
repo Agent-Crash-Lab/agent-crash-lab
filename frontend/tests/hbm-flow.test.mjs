@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildHbmFrames, hbmDecision } from "../dist/hbm-flow.js";
+import {
+  buildHbmFrames,
+  hbmDecision,
+  waferTransferPose,
+} from "../dist/hbm-flow.js";
 const records = JSON.parse(
   readFileSync(new URL("../dist/hbm-recordings.json", import.meta.url)),
 );
@@ -53,4 +57,27 @@ test("server blocking and Agent withholding remain distinguishable", () => {
       .label,
     /Agent 판단/,
   );
+});
+
+test("wafer clears the FOUP mouth and pedestal, and the wrist stays outside its rim", () => {
+  for (let i = 0; i <= 1000; i++) {
+    const t = i / 1000,
+      p = waferTransferPose(t);
+    assert.ok(Math.hypot(p.wristX + 1, p.wristZ - 1.32) <= 3.14, "arm reach");
+    assert.ok(
+      Math.hypot(p.x + 1, p.z - 1.32) > 0.64 + 0.34,
+      "pedestal clearance",
+    );
+    if (t < 0.84) {
+      assert.ok(p.wristZ - p.z - 0.113 > 0.64, "wrist outside wafer");
+      assert.ok(p.forkY + 0.029 / 2 < p.y - 0.008, "fork below wafer");
+    }
+    if (p.x > -2.999 && p.x - 0.64 < -2.15)
+      assert.ok(p.z - 0.64 > -0.53, "clear FOUP before lateral transfer");
+    const r = waferTransferPose((1 - t) * 0.86, true);
+    assert.ok(
+      Math.hypot(p.x - r.x, p.y - r.y, p.z - r.z) < 1e-10,
+      "return retraces extraction",
+    );
+  }
 });

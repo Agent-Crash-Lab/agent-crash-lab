@@ -1,6 +1,6 @@
 """Capture the offline Three.js replay at 1080p/30fps using Playwright and ffmpeg.
 
-The movie is an edited 2.4x replay: full HOLD example, then the normal scenario's
+The movie is an edited 3x replay: full HOLD example, then the normal scenario's
 committed decision and physical return. No synthetic intermediate video frames.
 """
 import argparse
@@ -35,7 +35,7 @@ def main():
         .fab-status strong{font-size:25px}.fab-status small{font-size:15px}.fab-status span{font-size:12px}
         .film-caption{position:absolute;z-index:3;left:26px;top:76px;color:#203b49;background:#eef6f4ed;border-radius:4px;padding:8px 13px;font:600 14px system-ui}
         ''')
-        page.evaluate("const caption=document.createElement('div');caption.className='film-caption';caption.textContent='규격 이탈 · Agent 보류  /  2.4× 리플레이';document.querySelector('.fab-viewport').append(caption)")
+        page.evaluate("const caption=document.createElement('div');caption.className='film-caption';caption.textContent='규격 이탈 · Agent 보류  /  3× 리플레이';document.querySelector('.fab-viewport').append(caption)")
         page.clock.install();page.clock.pause_at('2030-01-01T00:00:00')
         page.eval_on_selector('[data-play]','b=>b.click()')
         output=args.output if args.output.is_absolute() else root/args.output
@@ -45,30 +45,30 @@ def main():
         try:
             previous_key=None
             jpeg=None
-            for frame in range(450):
-                if frame==125: page.eval_on_selector('[data-cell-zoom]','b=>b.click()')
-                if frame==245: page.eval_on_selector('[data-cell-zoom]','b=>b.click()')
-                if frame==300:
+            for frame in range(360):
+                if frame==100: page.eval_on_selector('[data-cell-zoom]','b=>b.click()')
+                if frame==196: page.eval_on_selector('[data-cell-zoom]','b=>b.click()')
+                if frame==240:
                     assert page.locator('[data-decision]').get_attribute('data-decision')=='hold'
-                    page.evaluate("const s=document.querySelector('[data-case]');s.value='within';s.dispatchEvent(new Event('change'));document.querySelector('[data-kind=snapshot]').click();document.querySelector('.film-caption').textContent='규격 이내 · 진행 허가 후 회수  /  2.4× 리플레이';document.querySelector('[data-play]').click()")
-                page.clock.fast_forward(80)
+                    page.evaluate("const s=document.querySelector('[data-case]');s.value='within';s.dispatchEvent(new Event('change'));document.querySelector('[data-kind=snapshot]').click();document.querySelector('.film-caption').textContent='규격 이내 · 진행 허가 후 회수  /  3× 리플레이';document.querySelector('[data-play]').click()")
+                page.clock.fast_forward(100)
                 # Static decision frames reuse identical pixels; equipment and camera motion
                 # are rendered every frame. This does not interpolate or drop motion frames.
                 kind=page.eval_on_selector('[data-timeline] [aria-current=step]','b=>b.dataset.kind')
                 key=page.eval_on_selector('[data-detail]','b=>b.textContent')
-                cacheable=kind in ('read','approval','attempt','commit','snapshot') and not 245<=frame<=260
+                cacheable=kind in ('read','approval','attempt','commit','snapshot') and not 196<=frame<=208
                 if not cacheable or key!=previous_key:
                     jpeg=page.screenshot(type='jpeg',quality=96)
                 previous_key=key if cacheable else None
                 encoder.stdin.write(jpeg)
-                if frame in (30,100,220,320,430):page.screenshot(path=f'/tmp/oht-film-{frame}.png')
-                if frame%15==0:print(f'{frame}/450 frames · {time.monotonic()-start:.1f}s',flush=True)
+                if frame in (24,80,176,256,344):page.screenshot(path=f'/tmp/oht-film-{frame}.png')
+                if frame%15==0:print(f'{frame}/360 frames · {time.monotonic()-start:.1f}s',flush=True)
             assert page.locator('[data-decision]').get_attribute('data-decision')=='proceed'
         finally:
             encoder.stdin.close()
             assert encoder.wait()==0
         assert not errors,errors
         browser.close()
-        print('Verified 1080p, 30 fps, 450 rendered frames; HOLD and PROCEED paths.',flush=True)
+        print('Verified 1080p, 30 fps, 360 rendered frames; HOLD and PROCEED paths.',flush=True)
 
 if __name__=='__main__':main()
