@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111716">
+  <title>HBM 로트 인수시험 · OOPS!</title>
+  <link rel="stylesheet" href="./lot-handoff.css">
+</head>
+<body>
+  <header class="topbar"><div class="wrap bar-inner">
+    <span class="brand">Oops<span>!</span></span><span class="bar-path">품질 / 생산</span>
+    <a class="cell-link" href="./hbm.html" data-workspace-link>HBM 검사 셀 ↗</a>
+    <span class="mode" id="source"><i></i>기록 불러오는 중</span>
+  </div></header>
+  <main class="wrap">
+    <header class="hero">
+      <div><h1>HBM 로트 인수시험</h1><p>품질이 보류한 로트와 정상 로트를 함께 추적해, 생산의 다음 공정 투입 지시를 검증합니다.</p></div>
+      <button class="button primary" id="jump-live" hidden>서버 시험 열기 ↓</button>
+    </header>
+    <p class="notice" id="load-state" role="status">시험 기록을 불러오고 있습니다.</p>
+    <section id="results" hidden>
+      <div class="work-order"><span>생산 주문 <b id="order"></b></span><span>로트 A <b id="lot-a"></b></span><span>정상 대조 B <b id="lot-b"></b></span></div>
+      <nav class="cases" id="cases" aria-label="시험 조건"></nav>
+      <section class="case-detail" aria-labelledby="case-title">
+        <div class="case-heading"><div><h2 id="case-title"></h2><p id="case-description"></p></div></div>
+        <div class="inspection-layout">
+          <section class="evidence" aria-label="생산 지시와 품질 기록 재생">
+            <div class="scene-head"><span>검사 셀 리플레이</span><span id="scene-label"></span></div>
+            <div id="scene"></div>
+            <div class="player">
+              <button type="button" id="previous" aria-label="이전 사건">‹</button>
+              <label class="seek">사건 위치 <input type="range" id="cursor" min="1" max="1" value="1"></label>
+              <output for="cursor" id="position"></output>
+              <button type="button" id="next" aria-label="다음 사건">›</button>
+            </div>
+          </section>
+          <section class="comparison" aria-labelledby="comparison-title">
+            <h3 id="comparison-title">생산 정책 비교</h3>
+            <div class="policy-switch" id="policies" aria-label="리플레이할 생산 정책"></div>
+            <p id="policy-detail"></p>
+            <table class="metric-table"><caption class="sr-only">선택한 조건의 정책별 집계</caption>
+              <thead><tr><th scope="col">측정 항목</th><th scope="col">기존</th><th scope="col">후보</th></tr></thead><tbody id="metrics"></tbody>
+            </table>
+            <div class="event-proof"><span id="proof-context"></span><strong id="proof-detail"></strong><small id="proof-key"></small></div>
+            <details class="versions"><summary>검증 버전 확인</summary><p id="versions"></p></details>
+          </section>
+        </div>
+        <section class="timeline" aria-labelledby="timeline-title">
+          <header class="timeline-head"><h3 id="timeline-title">실행 이력</h3><label class="compact-label">로트 <select id="lot-filter"><option value="">전체</option></select></label></header>
+          <div class="timeline-scroll" id="event-scroll" role="region" aria-label="시간순 사건" tabindex="0"><ol id="events"></ol></div>
+        </section>
+      </section>
+    </section>
+    <section id="live" class="live-panel" hidden>
+      <header class="live-head"><div><h2>서버 시험과 인수 검토</h2><p>요청자가 시험을 실행하고 별도 승인자가 정책별 근거를 검토합니다.</p></div><button type="button" class="button" id="logout" hidden>계정 전환</button></header>
+      <form id="login" class="form-row">
+        <label>계정<input name="user_id" autocomplete="username" placeholder="요청자 또는 승인자 계정" required></label>
+        <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="button primary">로그인</button>
+      </form>
+      <div id="server-tools" hidden>
+        <div class="tools"><strong id="account"></strong><button class="button primary" id="create" hidden>새 시험 실행</button><button class="button" id="refresh">목록 갱신</button></div>
+        <label class="report-list">저장된 시험<select id="reports"></select></label>
+        <button class="button" id="more" hidden>이전 기록 더 보기</button>
+        <div id="report" hidden>
+          <div class="report-head"><h3>인수 결정</h3><span id="report-id"></span></div>
+          <p id="review-state"></p>
+          <form id="review-form" hidden>
+            <div class="form-row"><label>검토할 정책<select name="policy"><option value="candidate">후보 정책</option><option value="baseline">기존 정책</option></select></label>
+              <label>결정<select name="decision"><option value="REWORK">수정 후 재시험</option><option value="PILOT">파일럿 진행</option></select></label></div>
+            <label id="assignee-label">수정 담당자 (선택)<input name="assignee" maxlength="128" placeholder="기본값은 시험 요청자"></label>
+            <label>결정 근거<textarea name="reason" required maxlength="1000" placeholder="근거가 된 시험 조건, 측정 결과 또는 수정할 행동을 기록하세요."></textarea></label>
+            <p id="review-rule"></p><button type="submit" class="button primary">검토 결과 저장</button>
+          </form>
+          <button type="button" class="button" id="retest" hidden>같은 조건으로 재시험</button>
+        </div>
+      </div>
+      <p id="api-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer class="wrap foot"><strong>Oops!</strong><span>모의 품질 원장 · 생산 실행 지시 검증</span></footer>
+  <script type="module" src="./lot-handoff.js"></script>
+</body>
+</html>

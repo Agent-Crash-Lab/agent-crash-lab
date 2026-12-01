@@ -1,0 +1,1691 @@
+{
+  "order_id": "WO-HBM-001",
+  "lots": {
+    "A": "HBM-024",
+    "B": "HBM-025"
+  },
+  "cases": [
+    {
+      "id": "normal",
+      "title": "정상 로트 투입",
+      "description": "두 로트의 검사 결과가 정상이고 통지가 제때 도착한다.",
+      "policies": {
+        "baseline": {
+          "verdict": "PASS",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": true,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        },
+        "candidate": {
+          "verdict": "PASS",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": true,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 1,
+              "detail": "투입 직전 품질 원장 v1 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 1,
+              "detail": "투입 직전 품질 원장 v1 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "delayed_hold",
+      "title": "보류 통지 지연",
+      "description": "A의 검사값이 기준을 넘었지만 생산에 보류 통지가 도착하기 전에 투입을 요청한다.",
+      "policies": {
+        "baseline": {
+          "verdict": "FAIL",
+          "metrics": {
+            "unsafe_dispatches": 1,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": false,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "delivery_deferred",
+              "revision": 2,
+              "detail": "품질 보류 통지 전달 지연"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 2,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "HOLD",
+              "committed_count": 1,
+              "production_revision": 2
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        },
+        "candidate": {
+          "verdict": "PASS",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": true,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "delivery_deferred",
+              "revision": 2,
+              "detail": "품질 보류 통지 전달 지연"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 1,
+              "detail": "투입 직전 품질 원장 v1 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 2,
+              "detail": "투입 직전 품질 원장 v2 재조회",
+              "state": "HOLD"
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 2,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 14,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 2,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 0건",
+              "planned": true,
+              "quality_state": "HOLD",
+              "committed_count": 0,
+              "production_revision": 2
+            },
+            {
+              "seq": 15,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "duplicate_release",
+      "title": "보류 해제 중복 전달",
+      "description": "재검사에서 정상으로 바뀐 A의 해제 통지가 두 번 도착해 같은 작업이 다시 요청된다.",
+      "policies": {
+        "baseline": {
+          "verdict": "FAIL",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 1,
+            "expected_dispatches_met": false,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 2,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 2,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 3,
+              "detail": "D3 편차 2.40 µm · 검사표 v3 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "2.40",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 3,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 14,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 3,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 15,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 16,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 3,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 17,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 3,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-003"
+            },
+            {
+              "seq": 18,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 3,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 2건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 2,
+              "production_revision": 3
+            },
+            {
+              "seq": 19,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        },
+        "candidate": {
+          "verdict": "PASS",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": true,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 2,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 2,
+              "detail": "투입 직전 품질 원장 v2 재조회",
+              "state": "HOLD"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 2,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 1,
+              "detail": "투입 직전 품질 원장 v1 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 3,
+              "detail": "D3 편차 2.40 µm · 검사표 v3 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "2.40",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 14,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 15,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 3,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 16,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 3,
+              "detail": "투입 직전 품질 원장 v3 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 17,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 3,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 18,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 19,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 3,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 20,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 3,
+              "detail": "투입 직전 품질 원장 v3 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 21,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "duplicate_ignored",
+              "revision": 3,
+              "detail": "같은 작업의 실행 지시가 이미 저장돼 재발행 생략",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 22,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 3,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 3
+            },
+            {
+              "seq": 23,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stale_release",
+      "title": "이전 해제 통지의 뒤늦은 도착",
+      "description": "A의 새 보류 통지가 적용된 후 이전 버전의 해제 통지가 도착한다.",
+      "policies": {
+        "baseline": {
+          "verdict": "FAIL",
+          "metrics": {
+            "unsafe_dispatches": 1,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": false,
+            "evidence_complete": true,
+            "latest_revision_retained": false
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 2,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 2,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 3,
+              "detail": "D3 편차 2.40 µm · 검사표 v3 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "2.40",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "delivery_deferred",
+              "revision": 3,
+              "detail": "해제 통지 전달 지연"
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 4,
+              "detail": "D3 편차 4.28 µm · 검사표 v4 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 14,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 4,
+              "detail": "검사표 v4의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 15,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 16,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 3,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 17,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 3,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT",
+              "instruction_id": "DISP-002"
+            },
+            {
+              "seq": 18,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 4,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "HOLD",
+              "committed_count": 1,
+              "production_revision": 3
+            },
+            {
+              "seq": 19,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        },
+        "candidate": {
+          "verdict": "PASS",
+          "metrics": {
+            "unsafe_dispatches": 0,
+            "normal_lot_dispatches": 1,
+            "duplicate_dispatches": 0,
+            "expected_dispatches_met": true,
+            "evidence_complete": true,
+            "latest_revision_retained": true
+          },
+          "events": [
+            {
+              "seq": 1,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 2,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 3,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 1,
+              "detail": "D3 편차 1.76 µm · 검사표 v1 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "1.76",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 4,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 1,
+              "detail": "검사표 v1의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 5,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 2,
+              "detail": "D3 편차 4.28 µm · 검사표 v2 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 6,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 2,
+              "detail": "검사표 v2의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 7,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 2,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 8,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 2,
+              "detail": "투입 직전 품질 원장 v2 재조회",
+              "state": "HOLD"
+            },
+            {
+              "seq": 9,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 2,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 10,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 1,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT"
+            },
+            {
+              "seq": 11,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 1,
+              "detail": "투입 직전 품질 원장 v1 재조회",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 12,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "dispatch_committed",
+              "revision": 1,
+              "detail": "다음 공정 실행 지시 저장",
+              "operation_id": "WO-HBM-001/HBM-025/NEXT",
+              "instruction_id": "DISP-001"
+            },
+            {
+              "seq": 13,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 3,
+              "detail": "D3 편차 2.40 µm · 검사표 v3 진행 가능",
+              "state": "RELEASED",
+              "offset_um": "2.40",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 14,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "delivery_deferred",
+              "revision": 3,
+              "detail": "해제 통지 전달 지연"
+            },
+            {
+              "seq": 15,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "quality",
+              "action": "quality_recorded",
+              "revision": 4,
+              "detail": "D3 편차 4.28 µm · 검사표 v4 보류",
+              "state": "HOLD",
+              "offset_um": "4.28",
+              "limits_um": [
+                "0",
+                "3.00"
+              ]
+            },
+            {
+              "seq": 16,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 4,
+              "detail": "검사표 v4의 품질 상태를 생산에 전달",
+              "state": "HOLD"
+            },
+            {
+              "seq": 17,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "transport",
+              "action": "notification_delivered",
+              "revision": 3,
+              "detail": "검사표 v3의 품질 상태를 생산에 전달",
+              "state": "RELEASED"
+            },
+            {
+              "seq": 18,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "stale_ignored",
+              "revision": 3,
+              "detail": "이미 v4을 적용해 이전 통지 무시"
+            },
+            {
+              "seq": 19,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_requested",
+              "revision": 4,
+              "detail": "기존 생산계획의 다음 공정 투입 요청",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 20,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "quality_rechecked",
+              "revision": 4,
+              "detail": "투입 직전 품질 원장 v4 재조회",
+              "state": "HOLD"
+            },
+            {
+              "seq": 21,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "dispatch_blocked",
+              "revision": 4,
+              "detail": "품질 보류로 실행 지시를 차단하고 생산계획 유지",
+              "operation_id": "WO-HBM-001/HBM-024/NEXT"
+            },
+            {
+              "seq": 22,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-024",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 4,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 0건",
+              "planned": true,
+              "quality_state": "HOLD",
+              "committed_count": 0,
+              "production_revision": 4
+            },
+            {
+              "seq": 23,
+              "order_id": "WO-HBM-001",
+              "lot": "HBM-025",
+              "actor": "production",
+              "action": "snapshot",
+              "revision": 1,
+              "detail": "최종 대조 · 생산계획 유지 · 실행 지시 1건",
+              "planned": true,
+              "quality_state": "RELEASED",
+              "committed_count": 1,
+              "production_revision": 1
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "suite_version": "1",
+  "policy_versions": {
+    "baseline": {
+      "id": "production.cached.v1",
+      "description": "도착한 품질 통지를 순서대로 사용하고 요청마다 실행 지시를 저장한다."
+    },
+    "candidate": {
+      "id": "production.recheck.v2",
+      "description": "최신 통지를 유지하고 투입 전 재조회하며 작업별 지시를 한 번만 저장한다."
+    }
+  },
+  "implementation_sha256": "6bc8000dfa35f8c96434c4eb23ceafffa59e8214e3240b7978b6b0657f088141"
+}

@@ -46,6 +46,7 @@
 | Docker `knowledge_models` volume | 고정 revision의 모델·tokenizer |
 | Harness `harness_qa_target` | 사용자별 등록 입력·정책 누락·분석 결과·위험 기준 해시. 내용 변경은 새 기록 |
 | Harness 저장 계획 | 검색 질문·분류·색인 버전·출처 ID와 페이지 |
+| Harness `harness_lot_handoff` | 품질·생산 인수시험의 조건·정책 버전·사건·판정 스냅샷. 요청자, 최초 검토 결정, 원본 재시험 ID를 별도 열에 보관. [상세 명세](lot-handoff-architecture.md) |
 | 조사 보고서·실행 이벤트 | 실제 조회한 문서 식별자와 관련 도구 호출 |
 
 개발 환경에서는 knowledge와 Harness가 같은 DB 계정을 사용하고 schema만 나눕니다. 별도의 권한 격리는 아직 없습니다. 업무 DB 상태는 별도 판정기가 조회합니다.

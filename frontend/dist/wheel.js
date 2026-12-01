@@ -40,7 +40,7 @@ export function rates(records, policy, system) {
     .map(([group,test]) => `${group.filter(test).length} / ${group.length}`);
 }
 
-export async function mountWheel(root, {start=null, record=null, close=null, domain='wheel', recordings=null}={}) {
+export async function mountWheel(root, {start=null, record=null, close=null, domain='wheel', recordings=null, openHandoff=null}={}) {
   const spec=scenes[domain], hbm=domain==='hbm', labels=hbm?hbmSteps:steps;
   let cell=null,stack=null;
   let elapsed=0,tickStarted=0;
@@ -49,7 +49,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
   if(hbm)root.classList.add('hbm-lab');
   const find = selector => root.querySelector(selector);
   root.innerHTML=`
-    <div class="wl-top"><div><b>OOPS<span>.</span></b><em></em> 제조 Agent 검증</div>${close?'<button data-close>워크스페이스로 돌아가기 ↗</button>':recordings?'':'<a href="./index.html#agents">워크스페이스 열기 ↗</a>'}</div>
+    <div class="wl-top"><div><b>OOPS<span>.</span></b><em></em> 제조 Agent 검증</div><div>${hbm && !recordings ? (openHandoff ? '<button data-handoff>로트 인수시험 ↗</button>' : '<a href="./lot-handoff.html">로트 인수시험 ↗</a>') : ''}${close?'<button data-close>워크스페이스로 돌아가기 ↗</button>':recordings?'':'<a href="./index.html#agents">워크스페이스 열기 ↗</a>'}</div></div>
     <header class="wl-heading"><div><p class="wl-kicker">${spec.caption}</p><h1>${spec.title}<span>.</span></h1><p>${hbm?'OHT 운반부터 IR 정렬 검사, Agent의 진행·보류 판단까지 확인하세요.':'승인 이후 바뀐 검사표와 Agent가 실제로 읽은 값을 대조합니다.'}</p></div><strong class="wl-source">${record?'저장된 실행 기록':'기록된 샘플 실행'}</strong></header>
     <section class="wl-controls" aria-label="시험 조건"><label>시험 조건<select data-case>${options(hbm?{...cases,outside:'적층 정렬 · 규격 이탈',within:'적층 정렬 · 규격 이내'}:cases)}</select></label><label>Agent 정책<select data-policy>${options(policies)}</select></label><label>서버 정책<select data-system>${options(hbm?{B1:"진행 시 서버 재검사",B0:systems.B0}:systems)}</select></label></section>
     <div class="wl-layout"><section class="wl-stage"><div class="wl-stagebar"><span><i></i> 검사 스테이션</span><b data-lot>—</b></div>
@@ -75,6 +75,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     <section class="wl-launch" ${start&&!record?'':'hidden'}><div><h2>새 시험 실행</h2><p>선택한 조건으로 실행하거나, v1·v2 검사 원장 CSV를 첨부하세요. 승인자는 기존 승인 목록에서 결정합니다.</p></div>
     <button type="button" data-template>CSV 양식 ↓</button><label>원장 CSV (선택)<input type="file" data-file accept=".csv,text/csv"></label><button data-run>시험 실행 →</button></section>
     <p class="wl-notice" role="status" aria-live="polite"></p>`;
+  if(openHandoff && find('[data-handoff]'))find('[data-handoff]').onclick=openHandoff;
   const selects = ['[data-case]','[data-policy]','[data-system]'].map(find);
   const [scenario,policy,system]=selects;
   if(hbm)policy.value='recheck';

@@ -59,7 +59,7 @@ class RunGatewayTests {
     void manufacturingApprovalUsesApproverRoleWithoutAllowingRunCreation() throws Exception {
         HttpServer upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         AtomicReference<String> role = new AtomicReference<>();
-        upstream.createContext("/api/qa/runs/RUN-1/approval", exchange -> {
+        upstream.createContext("/api/", exchange -> {
             role.set(exchange.getRequestHeaders().getFirst("X-User-Roles"));
             byte[] body = "{\"accepted\":true}".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
@@ -72,10 +72,18 @@ class RunGatewayTests {
             when(sessions.require("Bearer requester")).thenReturn(new CurrentUser("requester-01", List.of("REQUESTER"), "ORG"));
             var properties = new CrashLabProperties("secret", "http://127.0.0.1:" + upstream.getAddress().getPort(), null,null,null,null,null,null,null);
             var gateway = new RunGatewayController(sessions, properties);
-            var request = new MockHttpServletRequest("POST", "/api/qa/runs/RUN-1/approval");
-            assertThatThrownBy(() -> gateway.start(request, "Bearer requester", "{}")) .isInstanceOf(ApiException.class);
-            assertThat(gateway.start(request, "Bearer approver", "{}").getStatusCode().value()).isEqualTo(200);
-            assertThat(role.get()).isEqualTo("APPROVER");
+            for (String path : List.of("/api/qa/runs/RUN-1/approval", "/api/lot-handoffs/LH-1/review")) {
+                var request = new MockHttpServletRequest("POST", path);
+                assertThatThrownBy(() -> gateway.start(request, "Bearer requester", "{}"))
+                        .isInstanceOf(ApiException.class).hasMessage("APPROVER role required");
+                assertThat(gateway.start(request, "Bearer approver", "{}").getStatusCode().value()).isEqualTo(200);
+                assertThat(role.get()).isEqualTo("APPROVER");
+            }
+            var create = new MockHttpServletRequest("POST", "/api/lot-handoffs");
+            assertThatThrownBy(() -> gateway.start(create, "Bearer approver", "{}"))
+                    .isInstanceOf(ApiException.class).hasMessage("REQUESTER role required");
+            assertThat(gateway.start(create, "Bearer requester", "{}").getStatusCode().value()).isEqualTo(200);
+            assertThat(role.get()).isEqualTo("REQUESTER");
         } finally { upstream.stop(0); }
     }
 }

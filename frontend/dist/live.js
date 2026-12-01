@@ -1,3 +1,4 @@
+import {openLotHandoffDialog} from './lot-handoff-dialog.js?v=0.15.8';
 import {wheelDialog} from './wheel.js?v=0.15.8';
 import {mountApprover, leaveApprover} from './approver.js?v=0.15.8';
 import {describeError,errorMarkup,showError,clearError,markFields,captureForms,restoreForms,LIVE_COMPARISON_ENABLED, workspaceRoute, runListMarkup, api, mergeEvents, isFinished, investigationLabel, sceneEvents, escapeHtml as esc, normalizeDraft, designStartPayload, runDestination, progressEventsMarkup, runGuidance, nextActionHint, completedSystemRuns, qaReportMarkup, qaReportDocument, qaReportCollectionDocument, reviewMarkup, repairMarkup, followupMarkup, scenarioMarkup, caseReadinessLabel, caseBlockerMarkup} from './live-api.js?v=0.15.8';
@@ -324,6 +325,8 @@ function syncShellChrome() {
   document.body.classList.toggle('is-unauthenticated',!authed);
   document.querySelectorAll('[data-approver-nav]').forEach(el=>{el.hidden=!approver;});
   document.querySelectorAll('[data-approver-nav] [data-tab]').forEach(el=>{el.classList.toggle('active',el.dataset.tab===page);el.setAttribute('aria-current',el.dataset.tab===page?'page':'false');});
+  const handoffEntry=document.getElementById('lot-handoff-entry');
+  if(handoffEntry){handoffEntry.hidden=!authed;handoffEntry.onclick=()=>openLotHandoffDialog(state.session);}
   const scopeEl=document.getElementById('header-scope');
   const pageEl=document.getElementById('header-page-label');
   const waitEl=document.getElementById('header-approval-pill');
@@ -1246,6 +1249,7 @@ function click(event) {
     const saved=target.hasAttribute('data-wheel-result')?state.run:null;
     const close=wheelDialog({
       domain:saved?.wheel_replay?'wheel':'hbm',
+      openHandoff:()=>{close();openLotHandoffDialog(state.session);},
       record:saved?.hbm_replay || saved?.wheel_replay,
       start:token?async (hbm,system_id)=>{
         if(state.uncertain)throw new Error('접수 여부를 실행 목록에서 먼저 확인하세요.');

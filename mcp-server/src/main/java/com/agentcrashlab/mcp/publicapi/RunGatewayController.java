@@ -40,13 +40,13 @@ class RunGatewayController {
         this.rest = RestClient.builder().baseUrl(properties.harnessUrl()).requestFactory(factory).build();
     }
 
-    @GetMapping({"/api/qa/approver/runs", "/api/scenarios", "/api/runs", "/api/runs/{runId}", "/api/runs/{runId}/events", "/api/comparisons", "/api/qa/target", "/api/qa/targets", "/api/qa/plans/{planId}", "/api/qa/plans/{planId}/scenarios", "/api/qa/scenarios/{scenarioId}/runs", "/api/qa/batches", "/api/qa/batches/{batchId}", "/api/qa/registrations", "/api/qa/registrations/{profileId}"})
+    @GetMapping({"/api/lot-handoffs", "/api/lot-handoffs/{reportId}", "/api/qa/approver/runs", "/api/scenarios", "/api/runs", "/api/runs/{runId}", "/api/runs/{runId}/events", "/api/comparisons", "/api/qa/target", "/api/qa/targets", "/api/qa/plans/{planId}", "/api/qa/plans/{planId}/scenarios", "/api/qa/scenarios/{scenarioId}/runs", "/api/qa/batches", "/api/qa/batches/{batchId}", "/api/qa/registrations", "/api/qa/registrations/{profileId}"})
     ResponseEntity<byte[]> read(HttpServletRequest request,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return forward(request, authorization, null);
     }
 
-    @PostMapping({"/api/runs", "/api/qa/plans", "/api/qa/design", "/api/qa/batches", "/api/qa/batches/{batchId}/stop", "/api/qa/registrations", "/api/qa/registrations/{profileId}/design", "/api/qa/runs/{runId}/approval", "/api/qa/runs/{runId}/follow-up"})
+    @PostMapping({"/api/lot-handoffs", "/api/lot-handoffs/{reportId}/review", "/api/runs", "/api/qa/plans", "/api/qa/design", "/api/qa/batches", "/api/qa/batches/{batchId}/stop", "/api/qa/registrations", "/api/qa/registrations/{profileId}/design", "/api/qa/runs/{runId}/approval", "/api/qa/runs/{runId}/follow-up"})
     ResponseEntity<byte[]> start(HttpServletRequest request,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestBody String body) {
@@ -55,8 +55,14 @@ class RunGatewayController {
 
     private ResponseEntity<byte[]> forward(HttpServletRequest request, String authorization, String body) {
         CurrentUser user = this.sessions.require(authorization);
-        if ("POST".equals(request.getMethod()) && !(request.getRequestURI().matches("/api/qa/runs/[^/]+/approval") ? user.hasRole("APPROVER") : user.hasRole(CurrentUser.REQUESTER))) {
-            throw ApiException.forbidden("REQUESTER role required");
+        if ("POST".equals(request.getMethod())) {
+            String path = request.getRequestURI();
+            boolean isReview = path.matches("/api/qa/runs/[^/]+/approval")
+                    || path.matches("/api/lot-handoffs/[^/]+/review");
+            String requiredRole = isReview ? CurrentUser.APPROVER : CurrentUser.REQUESTER;
+            if (!user.hasRole(requiredRole)) {
+                throw ApiException.forbidden(requiredRole + " role required");
+            }
         }
         if (this.internalToken == null || this.internalToken.isBlank()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GATEWAY_NOT_CONFIGURED", "Internal token required");

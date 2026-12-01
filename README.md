@@ -6,6 +6,17 @@
 
 구매·생산 일정·품질 출하 Agent는 시험용 참조 예시입니다. 현재 예시는 프로젝트가 만든 합성 Agent와 가상 상태이며, 실제 기업 Agent나 공장에 연결되어 있지 않습니다.
 
+## HBM 품질·생산 인수시험
+
+품질이 로트 A를 보류했는데 생산에는 아직 이전 검사표가 보인다면 다음 공정에 투입될까? 한 생산 주문의 **보류 로트 A와 정상 로트 B**를 함께 실행해, 사람에게 보이는 최종 상태와 생산의 실제 실행 지시를 대조합니다. 콘솔에서 각 사건의 검사값·지시 수를 확인하고 기존 정책과 후보 정책을 비교할 수 있습니다.
+
+![인수시험 아키텍처](docs/images/lot-handoff-architecture.png)
+
+정상 전달, 보류 통지 지연, 해제 통지 중복, 이전 해제 통지의 뒤늦은 도착을 시험합니다. 고정 모의 조건에서 기존 정책은 **1/4**, 후보 정책은 **4/4**를 통과했습니다. 별도 승인자가 결정과 근거를 기록하고 수정 요청은 원본과 연결된 재시험으로 이어집니다.
+
+- [브라우저용 단일 HTML](docs/demo/Lot-Handoff-Acceptance.html) · [아키텍처와 시험 기준](docs/lot-handoff-architecture.md) · [편집 가능한 아키텍처 도식](docs/images/lot-handoff-architecture.svg)
+- 독립 HTML은 다운로드해 바로 열 수 있습니다. 새 실행과 인수 결정을 저장하려면 `make dev-handoff-up` 후 [인수시험 콘솔](http://localhost:5173/lot-handoff.html)로 들어갑니다.
+
 ## HBM 검사 셀
 
 ![HBM 클린룸 전경과 실제 실행에서 가져온 적층별 정렬 편차](docs/images/hbm-inspection-replay.png)

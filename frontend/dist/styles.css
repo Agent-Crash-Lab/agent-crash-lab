@@ -3829,3 +3829,8 @@ body.is-approver-mode .prepare-main-col {
 .finding-t,.strip .lead.is-fail .v { color:var(--signal); }
 .strip .lead.is-pending .v { color:var(--warn); }
 .verdict-banner.is-fail { background:var(--sig-bg); border-color:var(--signal); }
+
+dialog.lot-handoff-dialog{width:min(1380px,97vw);max-width:97vw;height:94vh;max-height:94vh;padding:0;border:1px solid #435448;background:#111816;border-radius:9px;overflow:hidden}
+.lot-handoff-dialog[open]{display:flex;flex-direction:column}
+.lot-handoff-dialog>button{align-self:flex-end;margin:6px 12px}
+.lot-handoff-dialog iframe{width:100%;flex:1;min-height:0;border:0}

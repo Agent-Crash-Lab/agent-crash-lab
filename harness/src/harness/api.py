@@ -1,7 +1,9 @@
 """Harness HTTP API: public /api/** (via Spring) and internal /internal/runs/** (from MCP)."""
 
+import hashlib
 import json
 import logging
+import re
 import secrets
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
@@ -22,6 +24,7 @@ from harness.config import Settings
 from harness.designing import design_with_repair
 from harness.events import EventLog, InvalidEvent, now_iso
 from harness.followups import recommendation
+from harness.lot_handoff import CASE_IDS, SUITE_VERSION, judge, run_suite
 from harness.registrations import (
     CAPABILITY_OPTIONS,
     Registration,
@@ -69,6 +72,61 @@ class CreateRun(BaseModel):
         elif self.test_id is None:
             raise ValueError("Select test_id or plan_id + case_id")
         return self
+
+
+class HandoffRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    parent_id: str | None = Field(default=None, pattern=r"^LH-[a-f0-9]{32}$")
+
+
+class HandoffReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    policy: Literal["baseline", "candidate"]
+    decision: Literal["PILOT", "REWORK"]
+    reason: str = Field(min_length=1, max_length=1000)
+    assignee: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+def supported_handoff_suite(suite: dict) -> bool:
+    if not isinstance(suite, dict) or suite.get("suite_version") != SUITE_VERSION:
+        return False
+    cases = suite.get("cases")
+    return (
+        isinstance(cases, list)
+        and len(cases) == len(CASE_IDS)
+        and all(isinstance(case, dict) and isinstance(case.get("id"), str) for case in cases)
+        and {case["id"] for case in cases} == set(CASE_IDS)
+    )
+
+
+def failed_handoff_cases(suite: dict, policy: str) -> list[str]:
+    versions = suite.get("policy_versions")
+    policy_version = versions.get(policy) if isinstance(versions, dict) else None
+    source_hash = suite.get("implementation_sha256")
+    if (
+        not isinstance(policy_version, dict)
+        or not isinstance(policy_version.get("id"), str)
+        or not policy_version["id"].strip()
+        or not isinstance(source_hash, str)
+        or re.fullmatch(r"[0-9a-f]{64}", source_hash) is None
+    ):
+        return list(CASE_IDS)
+    failed = []
+    for case in suite["cases"]:
+        try:
+            result = case["policies"][policy]
+            evaluated = judge(case["id"], result["events"])
+            if (
+                evaluated["verdict"] == result["verdict"] == "PASS"
+                and evaluated["metrics"] == result["metrics"]
+            ):
+                continue
+        except (KeyError, TypeError, IndexError, AttributeError, ValueError):
+            # Incomplete archived evidence can be sent for rework, but cannot authorize a pilot.
+            pass
+        failed.append(case["id"])
+    return failed
 
 
 class PlanRequest(BaseModel):
@@ -243,6 +301,87 @@ def create_app(settings: Settings | None = None, mcp=None, agents=None) -> FastA
         return {"status": "UP"}
 
     # public API (HARNESS_SPEC §1)
+
+    def require_handoff_reader(who):
+        if not {"REQUESTER", "APPROVER"}.intersection(who[1]):
+            raise ApiError(403, "PERMISSION_DENIED")
+
+    @app.get("/api/lot-handoffs")
+    def list_handoffs(
+        request: Request,
+        who: User,
+        limit: int = Query(30, ge=1, le=100),
+        offset: int = Query(0, ge=0),
+    ):
+        require_handoff_reader(who)
+        owner = None if "APPROVER" in who[1] else who[0]
+        items = request.app.state.store.list_handoffs(owner, limit + 1, offset)
+        return {"items": items[:limit], "has_more": len(items) > limit}
+
+    @app.get("/api/lot-handoffs/{report_id}")
+    def get_handoff(report_id: str, request: Request, who: User):
+        require_handoff_reader(who)
+        report = request.app.state.store.get_handoff(report_id)
+        if report is None or (report["owner"] != who[0] and "APPROVER" not in who[1]):
+            raise ApiError(404, "HANDOFF_NOT_FOUND")
+        return report
+
+    @app.post("/api/lot-handoffs")
+    def create_handoff(body: HandoffRequest, request: Request, who: User):
+        if "REQUESTER" not in who[1]:
+            raise ApiError(403, "PERMISSION_DENIED")
+        owner = who[0]
+        key = json.dumps([owner, body.request_id]).encode()
+        report_id = "LH-" + hashlib.sha256(key).hexdigest()[:32]
+        store = request.app.state.store
+        saved = store.get_handoff(report_id)
+        if saved is None:
+            if body.parent_id:
+                parent = store.get_handoff(body.parent_id)
+                if parent is None or parent["owner"] != owner:
+                    raise ApiError(404, "HANDOFF_NOT_FOUND")
+                if (parent["review"] or {}).get("decision") != "REWORK":
+                    raise ApiError(409, "HANDOFF_REWORK_REQUIRED")
+                if not supported_handoff_suite(parent["suite"]):
+                    raise ApiError(409, "HANDOFF_SUITE_CHANGED")
+            saved = store.put_handoff(
+                {
+                    "id": report_id,
+                    "owner": owner,
+                    "request_id": body.request_id,
+                    "created_at": now_iso(),
+                    "parent_id": body.parent_id,
+                    "suite": run_suite(),
+                    "review": None,
+                }
+            )
+        if saved["parent_id"] != body.parent_id:
+            raise ApiError(409, "HANDOFF_REQUEST_CONFLICT")
+        return saved
+
+    @app.post("/api/lot-handoffs/{report_id}/review")
+    def review_handoff(report_id: str, body: HandoffReview, request: Request, who: User):
+        if "APPROVER" not in who[1]:
+            raise ApiError(403, "PERMISSION_DENIED")
+        report = get_handoff(report_id, request, who)
+        if who[0] == report["owner"]:
+            raise ApiError(403, "HANDOFF_SELF_REVIEW")
+        if body.decision == "PILOT" and body.assignee is not None:
+            raise ApiError(400, "HANDOFF_ASSIGNEE_REQUIRES_REWORK")
+        intent = {**body.model_dump(exclude={"assignee"}), "reviewer": who[0]}
+        if body.decision == "REWORK":
+            intent["assignee"] = body.assignee or report["owner"]
+        if report["review"] is None:
+            if not supported_handoff_suite(report["suite"]):
+                raise ApiError(409, "HANDOFF_SUITE_CHANGED")
+            failed_cases = failed_handoff_cases(report["suite"], body.policy)
+            if body.decision == "PILOT" and failed_cases:
+                raise ApiError(409, "HANDOFF_EVIDENCE_FAILED")
+            review = {**intent, "failed_case_ids": failed_cases, "reviewed_at": now_iso()}
+            report = request.app.state.store.review_handoff(report_id, review)
+        if any(report["review"].get(k) != v for k, v in intent.items()):
+            raise ApiError(409, "HANDOFF_REVIEW_CONFLICT")
+        return report
 
     @app.get("/api/scenarios")
     async def scenarios(request: Request, _: User):

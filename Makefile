@@ -68,6 +68,12 @@ knowledge-add: ## 예: make knowledge-add record=/tmp/reviewed-source.json
 .PHONY: dev-hbm-up dev-wheel-up
 dev-hbm-up: dev-wheel-up
 
+.PHONY: dev-handoff-up
+dev-handoff-up: ## 품질·생산 인수시험용 DB, 인증 API, Harness, 화면 기동
+	@python3 scripts/init_dev_env.py
+	$(COMPOSE_DEV) up -d --build --wait --wait-timeout 240 postgres mcp-server agents harness frontend
+	@echo "인수시험 → /lot-handoff.html (기본 주소 http://localhost:5173/lot-handoff.html)"
+
 dev-wheel-up: ## 새 체크아웃에서 로컬 설정을 준비하고 전체 제조 QA 워크스페이스 시작
 	@python3 scripts/init_dev_env.py
 	$(MAKE) dev-rag-up

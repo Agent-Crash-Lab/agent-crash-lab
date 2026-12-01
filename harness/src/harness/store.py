@@ -65,6 +65,20 @@ batches = Table(
 )
 
 
+lot_handoffs = Table(
+    "harness_lot_handoff",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("owner", String(128), nullable=False),
+    Column("request_id", String(64), nullable=False),
+    Column("parent_id", String(64)),
+    Column("created_at", String(40), nullable=False),
+    Column("suite", Text, nullable=False),
+    Column("review", Text),
+    UniqueConstraint("owner", "request_id"),
+)
+
+
 simulations = Table(
     "harness_simulation",
     metadata,
@@ -100,6 +114,63 @@ class Store:
 
     def close(self):
         self.engine.dispose()
+
+    @staticmethod
+    def _handoff_report(row):
+        if row is None:
+            return None
+        report = dict(row)
+        if "suite" in report:
+            report["suite"] = json.loads(report["suite"])
+        report["review"] = json.loads(report["review"]) if report["review"] is not None else None
+        return report
+
+    def get_handoff(self, report_id):
+        with self.engine.connect() as db:
+            row = (
+                db.execute(select(lot_handoffs).where(lot_handoffs.c.id == report_id))
+                .mappings()
+                .first()
+            )
+        return self._handoff_report(row)
+
+    def list_handoffs(self, owner, limit, offset):
+        query = select(
+            lot_handoffs.c.id,
+            lot_handoffs.c.owner,
+            lot_handoffs.c.parent_id,
+            lot_handoffs.c.created_at,
+            lot_handoffs.c.review,
+        )
+        if owner is not None:
+            query = query.where(lot_handoffs.c.owner == owner)
+        query = query.order_by(lot_handoffs.c.created_at.desc(), lot_handoffs.c.id)
+        with self.engine.connect() as db:
+            rows = db.execute(query.limit(limit).offset(offset)).mappings()
+            return [self._handoff_report(row) for row in rows]
+
+    def put_handoff(self, report):
+        """Keep the original server-generated evidence when concurrent requests repeat."""
+        values = {**report, "suite": json.dumps(report["suite"], ensure_ascii=False)}
+        try:
+            with self.engine.begin() as db:
+                db.execute(insert(lot_handoffs).values(**values))
+        except IntegrityError:
+            existing = self.get_handoff(report["id"])
+            if existing is None:
+                raise
+            return existing
+        return report
+
+    def review_handoff(self, report_id, review):
+        """Append the first decision atomically without rewriting its evidence."""
+        with self.engine.begin() as db:
+            db.execute(
+                update(lot_handoffs)
+                .where(lot_handoffs.c.id == report_id, lot_handoffs.c.review.is_(None))
+                .values(review=json.dumps(review, ensure_ascii=False))
+            )
+        return self.get_handoff(report_id)
 
     def put_simulation(self, run_id, body):
         values = {"body": json.dumps(body, ensure_ascii=False)}
