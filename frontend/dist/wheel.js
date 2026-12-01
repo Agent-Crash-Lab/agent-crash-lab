@@ -1,4 +1,4 @@
-import {inspectionState,renderStageTable} from './hbm-inspection.js';
+import {inspectionState,renderInspectionGraph} from './hbm-inspection.js';
 import {buildHbmFrames,hbmDecision,hbmSteps,hbmDescription} from './hbm-flow.js';
 import {escapeHtml as esc} from './live-api.js?v=0.15.8';
 
@@ -57,14 +57,17 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
       <div class="fab-switch" role="group" aria-label="3D 시점"><button data-mode-choice="cell" aria-pressed="true">클린룸 전경</button><button data-mode-choice="stack" aria-pressed="false">HBM 적층 단면</button></div>
       <canvas data-cell tabindex="0" aria-label="3D 클린룸. 드래그 또는 방향키로 회전"></canvas>
       <canvas data-stack tabindex="0" aria-label="HBM 적층 단면. 드래그 또는 방향키로 회전"></canvas>
-      <div data-scope class="fab-scope" hidden aria-hidden="true"><canvas width="320" height="190"></canvas><span>IR 측정 영상 · 모의</span></div>
+      <div data-scope class="fab-instrument" hidden>
+        <div data-inspection-graph></div>
+        <div class="fab-scope" aria-hidden="true"><canvas width="320" height="190"></canvas><span>IR 측정 영상 · 모의</span></div>
+      </div>
       <div class="fab-status" data-decision="pending"><small data-motion>OHT / IR METROLOGY</small><strong data-gate>검사 준비 · 진행 잠금</strong><span>설비 투시 · 동작 및 IR 영상 모의</span></div>
       <span data-cell-tag class="fab-tag"></span><div class="fab-camera"><span data-layer-label></span><button data-cell-zoom aria-pressed="false">장비 확대</button><button data-stack-view aria-pressed="true">분해도</button></div>
     </div>`:`<div class="wl-machine"><div class="wl-floor"></div><div class="wl-cross"></div><div class="wl-carriage">${wheel}</div><div class="wl-laser"></div><div class="wl-belt"></div></div>`}
 
     <div class="wl-readout"><small data-counter>REPLAY</small><h2 data-title>기록 불러오는 중</h2><p data-detail></p></div>
     <div class="wl-transport"><button data-play aria-label="재생">▶ 재생</button><input data-seek type="range" min="0" value="0" aria-label="이벤트 위치"><span data-progress>—</span></div></section>
-    <section class="wl-sheet">${hbm?'<div class="fab-checks" data-checks></div>':''}<div class="wl-sectionhead"><h2>측정 원장</h2><b data-version>—</b></div><p>${spec.object}</p><div class="wl-spec">시험 규격 <b>${spec.limits}</b></div>
+    <section class="wl-sheet"><div class="wl-sectionhead"><h2>측정 원장</h2><b data-version>—</b></div><p>${spec.object}</p><div class="wl-spec">시험 규격 <b>${spec.limits}</b></div>
     <table><thead><tr><th>${hbm?'적층 다이':'시료'}</th><th>${spec.metric} (${spec.unit})</th><th>판정</th></tr></thead><tbody data-rows></tbody></table>
     ${hbm?'<div class="fab-note">선택 부위 4단 적층 예시 · 모의 규격 · SK hynix 표시는 콘셉트용</div><section class="fab-compare" data-compare hidden><h3 data-compare-title></h3><div><p><small>Agent가 읽은 값</small><strong data-read-value></strong><span data-read-version></span></p><p><small>현재 원장 값</small><strong data-current-value></strong><span data-current-version></span></p></div></section>':''}<div class="wl-seen">Agent가 마지막으로 읽은 검사표 <strong data-seen>—</strong></div></section></div>
     <section class="wl-events"><div class="wl-sectionhead"><h2>사건 순서</h2><small data-evidence></small></div><div data-timeline class="wl-timeline"></div></section>
@@ -99,7 +102,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     find('[data-seek]').max=current.events.length-1;find('[data-seek]').value=cursor;
     find('[data-progress]').textContent=`${cursor+1} / ${current.events.length}`;
     if(hbm){
-      find('[data-checks]').innerHTML=renderStageTable(inspectionState(current,seen,!animated));
+      find('[data-inspection-graph]').innerHTML = renderInspectionGraph(inspectionState(current, seen));
       const readSheet = lastRead?.sheet;
       const firstSheet = seen.find(e=>e.sheet)?.sheet;
       const changed = spec.samples.find(id=>{

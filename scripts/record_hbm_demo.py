@@ -30,7 +30,10 @@ def main():
         page.add_style_tag(content='''
         .fab-viewport{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:99}
         .fab-switch{top:26px;left:26px}.fab-camera{right:26px;bottom:26px}
-        .fab-tag{font-size:16px}.fab-scope{left:26px;bottom:26px;width:340px}
+        .fab-tag{font-size:16px}
+        .fab-instrument{left:26px!important;bottom:26px!important;width:340px!important}
+        [data-inspection-graph]{display:none!important}
+        .fab-instrument .fab-scope{position:relative;left:auto;bottom:auto;width:100%}
         .fab-status{right:26px;top:26px;padding:16px 22px;min-width:290px}
         .fab-status strong{font-size:25px}.fab-status small{font-size:15px}.fab-status span{font-size:12px}
         .film-caption{position:absolute;z-index:3;left:26px;top:76px;color:#203b49;background:#eef6f4ed;border-radius:4px;padding:8px 13px;font:600 14px system-ui}

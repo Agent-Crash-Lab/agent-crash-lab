@@ -1,46 +1,105 @@
-"""Add a synchronized 480px inspection table beside the unchanged 1080p scene.
+"""Overlay the replay's translucent measurement chart above its IR inset.
 
-Requires ffmpeg, Node.js and Python Playwright. The input must follow the cut
-schedule in record_hbm_demo.py (12s, 30fps, 3x, normal case at frame 240).
+The clean master uses record_hbm_demo.py's 12-second cut at 1080p and 30 fps.
+Rendering the chart separately preserves the recorded camera and machine motion.
 """
-import argparse,hashlib,json,os,subprocess,tempfile
+import argparse
+import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1]
+
+ROOT = Path(__file__).resolve().parents[1]
+FRAME_COUNT = 360
+FPS = 30
+CHART_WIDTH, CHART_HEIGHT = 340, 166
+# The master recorder places a 340 x 202 IR image 26 px from the bottom left.
+INSET_LEFT = 26
+INSET_TOP = 1080 - 26 - 202
+CHART_TOP = INSET_TOP - 8 - CHART_HEIGHT
+
+
+def validate_movie(path):
+    command = [
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height,avg_frame_rate,nb_frames",
+        "-of", "json", str(path),
+    ]
+    streams = json.loads(subprocess.check_output(command))["streams"]
+    expected = {
+        "width": 1920, "height": 1080,
+        "avg_frame_rate": "30/1", "nb_frames": str(FRAME_COUNT),
+    }
+    if not streams or any(streams[0].get(key) != value for key, value in expected.items()):
+        raise ValueError(f"Expected a 1920 × 1080, 360-frame, 30 fps movie: {path}")
+
+
+def render_graphs(frames, directory, chromium):
+    # One transparent image per distinct recorded state. Keep all other pixels
+    # transparent, including the entire interval when the IR inset is hidden.
+    cache = {}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=chromium,
+            args=["--no-sandbox", "--disable-dev-shm-usage"],
+        )
+        page = browser.new_page(
+            viewport={"width": CHART_WIDTH, "height": CHART_HEIGHT},
+            device_scale_factor=1, offline=True,
+        )
+        for index, frame in enumerate(frames):
+            path = directory / f"{index:04d}.png"
+            markup = frame["html"]
+            if markup in cache:
+                os.link(cache[markup], path)
+                continue
+            page.set_content(
+                '<!doctype html><meta charset="utf-8">'
+                '<style>body{margin:0}svg{display:block}</style>' + markup
+            )
+            page.evaluate("document.fonts.ready")
+            if markup:
+                box = page.locator("svg").bounding_box()
+                if (box["width"], box["height"]) != (CHART_WIDTH, CHART_HEIGHT):
+                    raise ValueError(f"Chart dimensions do not match the IR inset: {box}")
+            page.screenshot(path=path, omit_background=True)
+            cache[markup] = path
+        browser.close()
+
+
 def main():
- p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--source',type=Path,default=ROOT/'docs/images/hbm-cleanroom.mp4')
- p.add_argument('--output',type=Path,default=ROOT/'docs/images/hbm-inspection-status.mp4')
- p.add_argument('--chromium',default=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'))
- args=p.parse_args()
- info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(args.source)]))['streams'][0]
- assert (info['width'],info['height'],info['avg_frame_rate'],info['nb_frames'])==(1920,1080,'30/1','360'), 'Unexpected source movie schedule/size'
- frames=json.loads(subprocess.check_output(['node',str(ROOT/'scripts/hbm_movie_states.mjs')]))
- assert frames[239]['model']['decision']['state']=='hold'
- assert frames[240]['model']['decision']['state']=='proceed'
- assert frames[-1]['model']['stages'][-1]['status']=='완료'
- css=(ROOT/'frontend/dist/hbm-inspection.css').read_text()
- with tempfile.TemporaryDirectory(prefix='hbm-status-') as directory:
-  directory=Path(directory);cache={}
-  with sync_playwright() as pw:
-   options={'args':['--no-sandbox','--disable-dev-shm-usage']}
-   if args.chromium:options['executable_path']=args.chromium
-   browser=pw.chromium.launch(**options)
-   page=browser.new_page(viewport={'width':480,'height':1080},device_scale_factor=1,offline=True)
-   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-   for frame in frames:
-    html=frame['html'];key=hashlib.sha256(html.encode()).hexdigest();target=directory/f"{frame['frame']:04d}.png"
-    if key in cache:os.link(cache[key],target)
-    else:
-     page.set_content('<!doctype html><meta charset="utf-8"><style>body{margin:0}'+css+'</style>'+html)
-     page.evaluate('document.fonts.ready')
-     assert page.evaluate('document.documentElement.scrollHeight')==1080,'Panel overflow'
-     page.screenshot(path=str(target));cache[key]=target
-    if frame['frame'] in [80,176,220,256,359]:
-     subprocess.run(['ffmpeg','-loglevel','error','-y','-ss',str(frame['frame']/30),'-i',str(args.source),'-i',str(target),'-filter_complex','[1:v][0:v]hstack=inputs=2','-frames:v','1',f"/tmp/hbm-status-{frame['frame']}.png"],check=True)
-   assert not errors,errors
-   browser.close()
-  args.output.parent.mkdir(parents=True,exist_ok=True)
-  subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','30','-start_number','0','-i',str(directory/'%04d.png'),'-i',str(args.source),'-filter_complex','[0:v][1:v]hstack=inputs=2[v]','-map','[v]','-frames:v','360','-c:v','libx264','-preset','fast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(args.output)],check=True)
- print(json.dumps({'output':str(args.output),'frames':len(frames),'unique_panel_states':len(cache),'size':[2400,1080],'source_sha256':hashlib.sha256(args.source.read_bytes()).hexdigest()}),flush=True)
-if __name__=='__main__':main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=ROOT / "docs/images/hbm-cleanroom.mp4")
+    parser.add_argument("--output", type=Path, default=ROOT / "docs/images/hbm-inspection-status.mp4")
+    parser.add_argument("--chromium", default=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
+    args = parser.parse_args()
+    if args.source.resolve() == args.output.resolve():
+        parser.error("--output must differ from the clean --source master")
+    validate_movie(args.source)
+    frames = json.loads(subprocess.check_output(["node", str(ROOT / "scripts/hbm_movie_states.mjs")]))
+    if len(frames) != FRAME_COUNT:
+        raise ValueError("Overlay schedule must match the 360-frame master")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.output.parent, prefix=".hbm-graph-") as temp:
+        directory = Path(temp)
+        render_graphs(frames, directory, args.chromium)
+        movie = directory / "composite.mp4"
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-y", "-i", str(args.source),
+            "-framerate", str(FPS), "-i", str(directory / "%04d.png"),
+            "-filter_complex", f"[0:v][1:v]overlay=x={INSET_LEFT}:y={CHART_TOP}[video]",
+            "-map", "[video]", "-frames:v", str(FRAME_COUNT), "-c:v", "libx264",
+            "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", str(movie),
+        ], check=True)
+        validate_movie(movie)
+        movie.replace(args.output)
+    print(f"Exported {FPS} fps, {FRAME_COUNT} frames at 1920 × 1080: {args.output}")
+
+
+if __name__ == "__main__":
+    main()

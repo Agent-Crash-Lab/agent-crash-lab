@@ -1,6 +1,6 @@
 // Compact cleanroom inspection cell. Repeated hardware shares instanced geometry.
 import * as T from "./vendor/three.module.js";
-import { waferTransferPose } from "./hbm-flow.js";
+import { waferTransferPose, showsInspectionInset } from "./hbm-flow.js";
 import { brandImageUrl } from "./hbm-brand.js";
 import { RenderPass } from "./vendor/post/postprocessing/RenderPass.js";
 import { EffectComposer } from "./vendor/post/postprocessing/EffectComposer.js";
@@ -1006,14 +1006,7 @@ export function mountCell(canvas) {
     quill.position.set(wristX, (tip.y + fork.position.y) / 2, wristZ);
     quill.scale.y = tip.y - fork.position.y;
     const scanning = kind === "scan" || kind === "revision";
-    roi.visible = ![
-      "transport",
-      "dock",
-      "extract",
-      "return",
-      "collect",
-      "depart",
-    ].includes(kind);
+    roi.visible = showsInspectionInset(kind);
     head.position.x = 1.1 + (scanning ? 0.31 * Math.sin(p * Math.PI * 2) : 0);
     camera.updateMatrixWorld();
     const loc = v(x, 1.75 + lift, z).project(camera);
@@ -1031,7 +1024,6 @@ export function mountCell(canvas) {
     shadowsDirty = false;
     composer.render();
     scope.hidden =
-      width < 550 ||
       !roi.visible ||
       canvas.parentElement.dataset.mode !== "cell";
     if (!scope.hidden) {

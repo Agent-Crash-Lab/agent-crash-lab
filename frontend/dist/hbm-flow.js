@@ -42,6 +42,11 @@ export function buildHbmFrames(record) {
     );
   return frames;
 }
+const offChuckSteps = new Set(["transport", "dock", "extract", "return", "collect", "depart"]);
+export function showsInspectionInset(kind) {
+  return Boolean(kind) && !offChuckSteps.has(kind);
+}
+
 export function hbmDecision(seen) {
   const recorded = seen.filter((e) => !e.visual);
   const sheet = recorded.filter((e) => e.sheet).at(-1)?.sheet;

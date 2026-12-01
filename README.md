@@ -10,9 +10,9 @@
 
 ![HBM 클린룸 전경과 실제 실행에서 가져온 적층별 정렬 편차](docs/images/hbm-inspection-replay.png)
 
-[검사 상태표가 포함된 영상](docs/images/hbm-inspection-status.mp4) · [오프라인 체험용 HTML](docs/demo/HBM-Inspection-Cell.html) · [샘플 CSV 원장](qa/examples/quality/hbm-ledger.csv)
+[IR 측정 그래프 영상](docs/images/hbm-inspection-status.mp4) · [오프라인 체험용 HTML](docs/demo/HBM-Inspection-Cell.html) · [샘플 CSV 원장](qa/examples/quality/hbm-ledger.csv)
 
-왼쪽 **검사 진행 현황**은 OHT 운반, FOUP 도킹, 웨이퍼 이송, IR 검사, Agent 검증, 다음 공정 반출 상태를 표시합니다. 검사값이 도착하기 전에는 대기로 유지하고, 원장이 갱신되면 Agent의 조회 버전을 대조해 재조회 필요를 표시합니다. 측정 완료와 규격 적합, 진행 허가는 별도 상태입니다. 영상은 기존 1920×1080 장면을 줄이거나 가리지 않고 왼쪽에 480px 표를 붙인 **2400×1080·30fps**입니다. 원본 장면은 `docs/images/hbm-cleanroom.mp4`, 상태표 영상은 `docs/images/hbm-inspection-status.mp4`입니다. 원본 재생성 후 `python3 scripts/add_hbm_status_panel.py --chromium /path/to/chromium`으로 동일한 상태표 영상을 만들 수 있습니다.
+화면 왼쪽 아래 **모의 IR 측정 영상 바로 위**에 반투명 막대그래프가 표시됩니다. 막대는 D1~D4의 적층 정렬 편차(µm), 점선은 시험용 규격 상한입니다. 검사 기록이 도착하면 측정값이 나타나고, 기준을 벗어난 다이는 주황색으로 강조됩니다. 영상은 1920×1080, 30fps입니다. `python3 scripts/add_hbm_status_panel.py --chromium /path/to/chromium`을 실행하면 원본 장면(`docs/images/hbm-cleanroom.mp4`)에 그래프를 합성합니다.
 
 **클린룸 전경**은 천장 레일 OHT → 밀폐 FOUP 도킹 → 내부 SCARA 로봇의 웨이퍼 반출 → IR 정렬 검사 → Agent 진행·보류 판단으로 이어집니다. 진행이 허가되면 동일 로봇이 웨이퍼를 FOUP에 넣고 도어를 닫은 뒤 OHT가 인양·운반합니다. 보류되면 웨이퍼는 검사 척에 남습니다. 원근 카메라, 물리 기반 재질, 접촉 음영, 부드러운 그림자와 확대 시 초점 효과를 유지했습니다. 전면 외장은 내부 로봇을 보여 주기 위한 투시 표현입니다. IR은 가시광 빔으로 그리지 않으며 왼쪽 아래 **모의 IR 영상**과 선택 부위 표시로 계측을 설명합니다. **HBM 적층 단면**은 선택 부위의 D1~D4 예시입니다. 드래그·방향키 회전, 장비 확대, 일시정지·이어 재생, 사건별 이동을 지원합니다. WebGL을 사용할 수 없으면 적층 단면으로 열립니다.
 
