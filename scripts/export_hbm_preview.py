@@ -42,7 +42,7 @@ mountWheel(document.getElementById('wheel'), {domain:'hbm', recordings});
             check=True,
         )
         html = (DIST / "hbm.html").read_text()
-        css = "\n".join((DIST / name).read_text() for name in ("wheel.css", "hbm.css"))
+        css = "\n".join((DIST / name).read_text() for name in ("wheel.css", "hbm.css", "hbm-inspection.css"))
         html = re.sub(r'<link rel="stylesheet"[^>]+>', "", html)
         html = html.replace("</head>", f"<style>{css}</style></head>")
         script = bundle.read_text().replace("</script", r"<\/script")
