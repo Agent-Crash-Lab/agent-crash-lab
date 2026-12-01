@@ -1,4 +1,5 @@
 import {renderHandoffScene} from './lot-handoff-scene.js';
+import {openHandoffMovie} from './lot-handoff-movie.js';
 
 const policyNames = {baseline:'기존 정책', candidate:'후보 정책'};
 const actorNames = {quality:'품질 원장', transport:'통지 전달', production:'생산 제어'};
@@ -34,6 +35,9 @@ export function startHandoffConsole() {
   const get = id => document.getElementById(id);
   const fixture = get('lot-handoff-fixture');
   const offline = Boolean(fixture);
+  const movieButton = get('open-movie');
+  if (offline) movieButton.textContent = '▶ 3D 시연 보기 · 온라인';
+  movieButton.onclick = () => openHandoffMovie({online:offline});
   let sample, suite, test, session, report;
   let policy = 'candidate', lot = '', seq = 1, rows = [], more = false, nextOffset = 0;
   let busy = false, inFlightKey = new Map();
@@ -64,6 +68,7 @@ export function startHandoffConsole() {
     get('lot-filter').value = '';
     get('case-title').textContent = item.title;
     get('case-description').textContent = item.description;
+    movieButton.hidden = item.id !== 'delayed_hold';
     get('cases').innerHTML = suite.cases.map(entry =>
       `<button type="button" data-case="${esc(entry.id)}" aria-pressed="${entry.id === test.id}">${esc(entry.title)}</button>`).join('');
     choosePolicy(policy);

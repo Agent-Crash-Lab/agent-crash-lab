@@ -51,6 +51,7 @@
 ## 실행과 재현
 
 - 샘플을 바로 비교하려면 [단일 HTML](demo/Lot-Handoff-Acceptance.html)을 내려받아 브라우저에서 연다. 사건 이동과 조건·정책·로트 비교를 지원한다.
+- ‘보류 통지 지연’에서 3D 시연을 열면 검사 셀 위의 계기판에 D3 정렬 편차와 각 로트의 실행 지시 건수가 나타난다. 계기판은 `delayed_hold`의 두 정책별 사건 순서를 따른다. 장비 움직임은 해당 시험의 설명용 모션이다. [MP4 파일](../frontend/dist/lot-handoff-dashboard.mp4)은 내려받아 오프라인으로 재생할 수 있다.
 - 서버에 새 보고서를 남기려면 저장소 루트에서 `make dev-handoff-up`을 실행하고 [인수시험 콘솔](http://localhost:5173/lot-handoff.html)을 연다. 개발 Compose 환경(2.24.4 이상)과 로컬 설정을 사용한다. `requester-01`로 실행한 뒤 별도 승인자 `approver-01`로 검토한다. 비밀번호는 해당 환경의 `DEMO_USER_PASSWORD`를 따른다.
 - 화면만 실행할 때는 `cd frontend && npm start` 후 같은 주소에서 생성된 샘플을 선택한다. 합성 검사 조건으로 실행하므로 LLM 호출 비용은 발생하지 않는다.
 
@@ -60,6 +61,13 @@
 uv run --project harness python scripts/export_lot_handoff.py --check
 uv run --project harness pytest harness/tests/test_lot_handoff.py harness/tests/test_lot_handoff_api.py
 uv run --project harness python scripts/export_lot_handoff.py
+```
+
+영상은 Python, Playwright, Chromium(WebGL), OpenCV, NumPy, Pillow, FFmpeg, Noto Sans CJK로 다시 생성할 수 있다. 첫 명령은 검사 셀의 3D 모션을, 두 번째 명령은 저장된 시험 기록을 시간에 맞춰 합성한다.
+
+```sh
+python scripts/render_lot_handoff_plate.py /tmp/hbm-cell.mp4 --chromium /path/to/chromium
+python scripts/render_lot_handoff_movie.py --plate /tmp/hbm-cell.mp4 --output frontend/dist/lot-handoff-dashboard.mp4
 ```
 
 [실행 엔진·판정기](../harness/src/harness/lot_handoff.py) · [HTTP API](../harness/src/harness/api.py) · [보고서 저장](../harness/src/harness/store.py) · [생성된 8개 실행 기록](../frontend/dist/lot-handoff-example.json)

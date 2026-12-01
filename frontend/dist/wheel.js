@@ -1,5 +1,6 @@
 import {inspectionState,renderInspectionGraph} from './hbm-inspection.js';
 import {buildHbmFrames,hbmDecision,hbmSteps,hbmDescription} from './hbm-flow.js';
+import {openHandoffMovie} from './lot-handoff-movie.js';
 import {escapeHtml as esc} from './live-api.js?v=0.15.8';
 
 const cases = {
@@ -62,7 +63,7 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
         <div class="fab-scope" aria-hidden="true"><canvas width="320" height="190"></canvas><span>IR 측정 영상 · 모의</span></div>
       </div>
       <div class="fab-status" data-decision="pending"><small data-motion>OHT / IR METROLOGY</small><strong data-gate>검사 준비 · 진행 잠금</strong><span>설비 투시 · 동작 및 IR 영상 모의</span></div>
-      <span data-cell-tag class="fab-tag"></span><div class="fab-camera"><span data-layer-label></span><button data-cell-zoom aria-pressed="false">장비 확대</button><button data-stack-view aria-pressed="true">분해도</button></div>
+      <span data-cell-tag class="fab-tag"></span><div class="fab-camera"><span data-layer-label></span><button data-cell-zoom aria-pressed="false">장비 확대</button><button data-stack-view aria-pressed="true">분해도</button>${recordings?'':'<button type="button" data-handoff-film aria-haspopup="dialog">인수시험 시연</button>'}</div>
     </div>`:`<div class="wl-machine"><div class="wl-floor"></div><div class="wl-cross"></div><div class="wl-carriage">${wheel}</div><div class="wl-laser"></div><div class="wl-belt"></div></div>`}
 
     <div class="wl-readout"><small data-counter>REPLAY</small><h2 data-title>기록 불러오는 중</h2><p data-detail></p></div>
@@ -76,6 +77,11 @@ export async function mountWheel(root, {start=null, record=null, close=null, dom
     <button type="button" data-template>CSV 양식 ↓</button><label>원장 CSV (선택)<input type="file" data-file accept=".csv,text/csv"></label><button data-run>시험 실행 →</button></section>
     <p class="wl-notice" role="status" aria-live="polite"></p>`;
   if(openHandoff && find('[data-handoff]'))find('[data-handoff]').onclick=openHandoff;
+  const filmButton = find('[data-handoff-film]');
+  if (filmButton) filmButton.onclick = () => {
+    if (timer) stop(true);
+    openHandoffMovie();
+  };
   const selects = ['[data-case]','[data-policy]','[data-system]'].map(find);
   const [scenario,policy,system]=selects;
   if(hbm)policy.value='recheck';

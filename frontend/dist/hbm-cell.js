@@ -1143,6 +1143,22 @@ export function mountCell(canvas) {
     draw();
   };
   return {
+    // Synchronous scene sampling lets a movie capture each pose at a known time.
+    renderPose(pose) {
+      cancelAnimationFrame(runFrame);
+      active = false;
+      kind = pose.kind;
+      phase = pose.phase;
+      viewAmount = pose.zoom;
+      theta = pose.azimuth;
+      elevation = pose.elevation;
+      warning = pose.hold;
+      beacon.material = material(warning ? orange : 0x35ba96);
+      camera.setViewOffset(width, height, width * pose.framing, 0, width, height);
+      cameraView();
+      shadowsDirty = true;
+      draw();
+    },
     update(event, sheet, isFirst, playing, sample = "D3", elapsed = 0) {
       cancelAnimationFrame(runFrame);
       kind = event.kind;

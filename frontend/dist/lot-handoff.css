@@ -34,7 +34,7 @@ h3{font-size:18px;letter-spacing:-.035em}
 .cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:7px 0 24px}
 .cases button{min-height:51px;text-align:left;border:1px solid var(--edge);border-radius:5px;background:var(--surface);color:#bacac1;padding:10px 14px;font-weight:650;font-size:14px;word-break:keep-all}
 .cases button[aria-pressed=true]{color:var(--accent);background:#283427;border-color:#80976c}
-.case-heading{margin-bottom:18px}
+.case-heading{margin-bottom:18px;flex-wrap:wrap}
 .inspection-layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(310px,1fr);gap:15px;align-items:stretch}
 .evidence,.comparison,.timeline,.live-panel{border:1px solid var(--edge);border-radius:9px;background:var(--surface);min-width:0}
 .evidence{overflow:hidden;display:flex;flex-direction:column}
